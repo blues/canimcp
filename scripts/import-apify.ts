@@ -45,12 +45,19 @@ function cell(status = 'yes') {
 }
 
 /** Conservative capability-key → feature-id mapping. */
-function mapSupport(client: ApifyClient): Record<string, ReturnType<typeof cell>> {
+export function mapSupport(client: ApifyClient): Record<string, ReturnType<typeof cell>> {
   const support: Record<string, ReturnType<typeof cell>> = {};
   const has = (k: string) => Object.prototype.hasOwnProperty.call(client, k);
   const nested = (k: string, n: string) =>
     has(k) && typeof client[k] === 'object' && client[k] !== null &&
     (client[k] as ApifyCap)[n] === true;
+  // Sub-capabilities the wire format declares as objects (`"url": {}`), where
+  // presence is the signal. `false` and `null` still mean "not declared".
+  const declared = (k: string, n: string) => {
+    if (!has(k) || typeof client[k] !== 'object' || client[k] === null) return false;
+    const v = (client[k] as ApifyCap)[n];
+    return v !== undefined && v !== null && v !== false;
+  };
 
   if (has('tools')) {
     support['tools.call'] = cell();
@@ -78,7 +85,7 @@ function mapSupport(client: ApifyClient): Record<string, ReturnType<typeof cell>
     // Explicit `elicitation.url` sub-key ⇒ URL-mode elicitation (2025-11-25).
     // A bare `elicitation: {}` is form-mode only (spec backcompat) and says
     // nothing about URL mode, so we only map when the key is explicitly present.
-    if (nested('elicitation', 'url')) support['elicitation.url'] = cell();
+    if (declared('elicitation', 'url')) support['elicitation.url'] = cell();
   }
   // NOTE: Apify has no mappable data for transports, auth, completions,
   // logging, subscriptions, caching, prompts.arguments/listChanged,
@@ -148,7 +155,12 @@ async function main() {
   console.log(`Imported ${written} client stubs into data/clients/`);
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+// Only run main() when invoked directly (not when imported by tests).
+const invokedDirectly =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename);
+if (invokedDirectly) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

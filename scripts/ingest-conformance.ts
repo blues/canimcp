@@ -232,7 +232,6 @@ export function applyConformanceReport(
 // File IO (main)
 // ---------------------------------------------------------------------------
 
-const DEFAULT_REPORT = 'tests/fixtures/sample-conformance-report.json';
 
 function loadReportSchema() {
   const p = path.join(process.cwd(), 'schema/conformance-report.schema.json');
@@ -271,7 +270,14 @@ function loadClientFiles(
 }
 
 function main(): void {
-  const reportPath = path.resolve(process.cwd(), process.argv[2] ?? DEFAULT_REPORT);
+  // No default: the bundled sample is a test fixture, and ingesting it writes
+  // fixture values into data/clients as if they were real conformance results.
+  const reportArg = process.argv[2];
+  if (!reportArg) {
+    console.error('Usage: tsx scripts/ingest-conformance.ts <path/to/report.json>');
+    process.exit(1);
+  }
+  const reportPath = path.resolve(process.cwd(), reportArg);
   console.log(`[ingest-conformance] reading report: ${reportPath}`);
 
   const raw = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
