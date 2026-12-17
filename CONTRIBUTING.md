@@ -143,13 +143,14 @@ hand-maintained table:
    submission bot opens a validated PR. This is the primary path for "client X
    now supports feature Y." A maintainer merges; the site redeploys on push.
 2. **Conformance ingestion (accuracy).** `.github/workflows/ingest-conformance.yml`
-   runs nightly (and on `repository_dispatch` from an upstream SEP-1627 run),
-   ingests a conformance report, and opens a `data:conformance` PR. It overwrites
+   runs on `workflow_dispatch` or on `repository_dispatch` from an upstream
+   SEP-1627 run, ingests a conformance report, and opens a `data:conformance` PR. It overwrites
    `apify`/unknown/stale-conformance cells but never silently overwrites
    human-verified `manual`/`submission` cells (those are flagged for review).
-   *Note:* until SEP-1627 emits a consumable report, this runs against the
-   bundled sample — point it at the real feed via the `report_path` input or a
-   dispatch payload (see `docs/conformance-format.md`).
+   *Note:* until SEP-1627 emits a consumable report, there is no feed. The
+   workflow has no schedule and requires a real report via the `report_path`
+   input or a dispatch payload (see `docs/conformance-format.md`). It refuses
+   the bundled sample, which is a test fixture.
 3. **Spec-drift watch (spec changes).** `.github/workflows/spec-drift.yml` runs
    weekly, compares `data/features.yaml`'s `spec_version` against the MCP repo's
    published `schema/<date>/` revisions, and opens a `spec-drift` tracking issue

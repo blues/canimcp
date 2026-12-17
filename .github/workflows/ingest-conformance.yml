@@ -4,25 +4,24 @@ name: Conformance ingestion
 # canonical client YAML and open a validated auto-PR. See docs/conformance-format.md.
 #
 # Triggers:
-#   - schedule: nightly, to re-ingest the latest available report.
-#   - workflow_dispatch: manual run; optional `report_path` input.
+#   - workflow_dispatch: manual run; `report_path` input is required.
 #   - repository_dispatch (type: conformance-report): fired by an upstream
-#     SEP-1627 run; the report location can be passed in client_payload.
+#     SEP-1627 run; the report location is passed in client_payload.
+#
+# There is no schedule and no default report. A run with no report path fails
+# instead of ingesting the test fixture (tests/fixtures/), which is how fixture
+# values once reached data/clients/cursor-vscode.yaml.
 #
 # The ingester + build step are the quality gate. A human maintainer reviews and
 # merges the PR; any `[review needed]` conflicts against manual/submission cells
 # are printed to the job log for manual resolution (they are never auto-applied).
 
 on:
-  schedule:
-    # 03:17 UTC nightly (off the top of the hour to avoid GH cron congestion).
-    - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
       report_path:
-        description: 'Path to a conformance report JSON in the repo (defaults to the bundled sample).'
-        required: false
-        default: 'tests/fixtures/sample-conformance-report.json'
+        description: 'Path to a conformance report JSON in the repo.'
+        required: true
   repository_dispatch:
     types: [conformance-report]
 
@@ -49,11 +48,21 @@ jobs:
       - name: Resolve report path
         id: report
         env:
-          # Precedence: workflow_dispatch input > repository_dispatch payload > default sample.
+          # Precedence: workflow_dispatch input > repository_dispatch payload.
           DISPATCH_PATH: ${{ github.event.inputs.report_path }}
           PAYLOAD_PATH: ${{ github.event.client_payload.report_path }}
         run: |
-          REPORT="${DISPATCH_PATH:-${PAYLOAD_PATH:-tests/fixtures/sample-conformance-report.json}}"
+          REPORT="${DISPATCH_PATH:-${PAYLOAD_PATH:-}}"
+          if [ -z "$REPORT" ]; then
+            echo "::error::No conformance report path given. Pass report_path (workflow_dispatch) or client_payload.report_path (repository_dispatch)."
+            exit 1
+          fi
+          case "$REPORT" in
+            tests/*|./tests/*)
+              echo "::error::Refusing to ingest a test fixture ($REPORT) into data/clients."
+              exit 1
+              ;;
+          esac
           echo "path=$REPORT" >> "$GITHUB_OUTPUT"
           echo "Using conformance report: $REPORT"
 

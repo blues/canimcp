@@ -108,13 +108,11 @@ Unmatched results are reported and skipped (never error the whole run).
 ## 5. Running the ingester
 
 ```bash
-# Against a specific report:
 npx tsx scripts/ingest-conformance.ts path/to/report.json
-
-# With no argument it defaults to the bundled sample fixture:
-npx tsx scripts/ingest-conformance.ts
-# => tests/fixtures/sample-conformance-report.json
 ```
+
+The report path is required. `tests/fixtures/sample-conformance-report.json` is a
+test fixture with invented values; do not ingest it into `data/clients`.
 
 After ingestion, run the build to re-validate everything and recompile the bundle:
 
@@ -127,14 +125,14 @@ npx tsx scripts/build-data.ts
 [`.github/workflows/ingest-conformance.yml`](../.github/workflows/ingest-conformance.yml)
 runs the pipeline and opens a validated auto-PR. It triggers on:
 
-- **`schedule`** — nightly cron, to re-ingest the latest available report.
-- **`workflow_dispatch`** — manual run (accepts an optional `report_path` input).
+- **`workflow_dispatch`** — manual run (requires a `report_path` input).
 - **`repository_dispatch`** (event type `conformance-report`) — fired by an
-  upstream SEP-1627 conformance run once real feeds exist; the report path/URL can
-  be passed in `client_payload`.
+  upstream SEP-1627 conformance run once real feeds exist; the report path is
+  passed in `client_payload.report_path`.
 
 Steps: `checkout` → `setup-node@v4` (Node 22, npm cache) → `npm ci` → run the
-ingester against the report (defaults to the bundled sample) → `npx tsx
+ingester against the report (the run fails if no report path is given, or if the
+path points into `tests/`) → `npx tsx
 scripts/build-data.ts` (validate + build gate) → open a PR via
 `peter-evans/create-pull-request@v6`, labeled **`data:conformance`**, on branch
 `ingest/conformance-<run>`. Requires `permissions: contents: write` and
@@ -144,8 +142,9 @@ job log for the reviewer to resolve by hand.
 
 ## 7. Getting a real feed (SEP-1627 coordination)
 
-Until SEP-1627 emits a stable artifact, the workflow ingests the bundled sample so
-the pipeline stays exercised. To wire a real feed, have the upstream conformance
+Until SEP-1627 emits a stable artifact, the workflow has no feed and only runs
+when dispatched with a real report. The unit tests exercise the pipeline against
+the bundled sample. To wire a real feed, have the upstream conformance
 run either (a) `repository_dispatch` this repo with the report location in
 `client_payload`, or (b) publish an artifact the workflow fetches before the
 ingest step. Only the fetch step and the report→feature-id mapping should need to
