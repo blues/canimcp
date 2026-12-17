@@ -8,6 +8,10 @@
  * we cannot infer is LEFT OUT (defaults to `unknown` at build time). Every
  * imported cell carries `provenance: apify` + a `source` + `last_verified`.
  *
+ * Re-running is safe: a new upstream client gets a new seed file, an existing
+ * seed file only gains cells it does not have, and a manually-curated file (no
+ * seed header) is skipped. Existing cells are never rewritten.
+ *
  * Run: tsx scripts/import-apify.ts
  * A manual review pass (git diff) is required after running — see Task 1.5.
  */
@@ -19,7 +23,7 @@ const APIFY_RAW =
   'https://raw.githubusercontent.com/apify/mcp-client-capabilities/master/src/mcp_client_capabilities/mcp-clients.json';
 const APIFY_SOURCE = 'https://github.com/apify/mcp-client-capabilities';
 // Last commit date of mcp-clients.json at import time.
-const LAST_VERIFIED = '2026-02-02';
+const LAST_VERIFIED = '2026-09-02';
 
 interface ApifyCap {
   [key: string]: unknown;
@@ -96,6 +100,24 @@ export function mapSupport(client: ApifyClient): Record<string, ReturnType<typeo
   return support;
 }
 
+/**
+ * Add cells from `support` that the YAML document does not already have.
+ * Existing cells, other fields, comments and formatting are left alone.
+ */
+export function mergeNewCells(
+  text: string,
+  support: Record<string, unknown>,
+): { text: string; added: string[] } {
+  const doc = YAML.parseDocument(text);
+  const added: string[] = [];
+  for (const [featureId, value] of Object.entries(support)) {
+    if (doc.hasIn(['support', featureId])) continue;
+    doc.setIn(['support', featureId], value);
+    added.push(featureId);
+  }
+  return { text: added.length ? doc.toString() : text, added };
+}
+
 async function main() {
   const res = await fetch(APIFY_RAW);
   if (!res.ok) throw new Error(`Failed to fetch Apify dataset: ${res.status}`);
@@ -135,24 +157,36 @@ async function main() {
   }
 
   let written = 0;
+  let updated = 0;
   for (const [id, record] of bySlug) {
     const file = path.join(outDir, `${id}.yaml`);
     const header =
       `# Seed-imported from apify/mcp-client-capabilities (Apache-2.0).\n` +
       `# Coarse data — sub-features left \`unknown\`. Review & source before promoting.\n`;
-    // Do not clobber a manually-curated file: only overwrite files that still
-    // carry the seed header (i.e. have not been hand-edited/promoted).
-    if (fs.existsSync(file)) {
-      const existing = fs.readFileSync(file, 'utf8');
-      if (!existing.startsWith('# Seed-imported from apify')) {
-        console.log(`skip (manually curated): ${id}.yaml`);
-        continue;
-      }
+    if (!fs.existsSync(file)) {
+      fs.writeFileSync(file, header + YAML.stringify(record), 'utf8');
+      console.log(`new: ${id}.yaml`);
+      written++;
+      continue;
     }
-    fs.writeFileSync(file, header + YAML.stringify(record), 'utf8');
-    written++;
+    const existing = fs.readFileSync(file, 'utf8');
+    // Do not touch a manually-curated file: only files that still carry the
+    // seed header are eligible for a re-import.
+    if (!existing.startsWith('# Seed-imported from apify')) {
+      console.log(`skip (manually curated): ${id}.yaml`);
+      continue;
+    }
+    // Seed files get hand-edited too (manual cells, usage_rank, comments), so a
+    // re-import only ADDS cells the file does not have. It never rewrites an
+    // existing cell or any other field, and it keeps comments and formatting.
+    const merged = mergeNewCells(existing, (record.support ?? {}) as Record<string, unknown>);
+    if (merged.added.length) {
+      fs.writeFileSync(file, merged.text, 'utf8');
+      console.log(`update: ${id}.yaml (+${merged.added.join(', ')})`);
+      updated++;
+    }
   }
-  console.log(`Imported ${written} client stubs into data/clients/`);
+  console.log(`Imported ${written} new client stubs, added cells to ${updated} existing seed files.`);
 }
 
 // Only run main() when invoked directly (not when imported by tests).
