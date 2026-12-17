@@ -12,6 +12,11 @@ categories:
       - id: core.mrtr
         title: Multi round-trip requests
         spec_url: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
+  - id: instructions
+    title: Server instructions
+    spec_url: https://modelcontextprotocol.io/specification/2026-07-28/server/discover
+    features:
+      - { id: instructions.delivered, title: Server instructions reach the model }
   - id: transports
     title: Transports
     spec_url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports
