@@ -10,11 +10,13 @@
  * islands / browser code. Import only types + pure helpers from here.
  */
 
+import type { Provenance } from './provenance';
+
 /** The four support states adopted from registry#718. */
 export type Status = 'yes' | 'partial' | 'no' | 'unknown';
 
-/** How a given support cell's data was sourced. */
-export type Provenance = 'manual' | 'conformance' | 'apify' | 'submission';
+/** How a given support cell's data was sourced; see provenance.ts. */
+export type { Provenance };
 
 /** A single (client × feature) support cell. */
 export interface SupportCell {

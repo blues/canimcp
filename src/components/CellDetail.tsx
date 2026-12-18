@@ -20,6 +20,7 @@ import type {
   SupportCell,
 } from '../lib/matrix';
 import { statusColorClass, statusLabel, statusSymbol } from '../lib/matrix';
+import { PROVENANCE_BADGE_CLASS, PROVENANCE_SHORT_LABEL } from '../lib/provenance';
 
 export interface CellDetailProps {
   client: ClientMeta;
@@ -28,30 +29,12 @@ export interface CellDetailProps {
   onClose: () => void;
 }
 
-const PROVENANCE_LABEL: Record<Provenance, string> = {
-  manual: 'Manual',
-  conformance: 'Conformance',
-  apify: 'Apify import',
-  submission: 'Submission',
-};
-
-const PROVENANCE_CLASS: Record<Provenance, string> = {
-  manual:
-    'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200',
-  conformance:
-    'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
-  apify:
-    'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200',
-  submission:
-    'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200',
-};
-
 function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
   return (
     <span
-      class={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${PROVENANCE_CLASS[provenance]}`}
+      class={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${PROVENANCE_BADGE_CLASS[provenance]}`}
     >
-      {PROVENANCE_LABEL[provenance]}
+      {PROVENANCE_SHORT_LABEL[provenance]}
     </span>
   );
 }

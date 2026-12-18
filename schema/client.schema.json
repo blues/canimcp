@@ -49,7 +49,7 @@
         "version_tested": { "type": "string" },
         "provenance": {
           "type": "string",
-          "enum": ["manual", "conformance", "apify", "submission"]
+          "enum": ["manual", "conformance", "apify", "submission", "observed"]
         }
       }
     }
