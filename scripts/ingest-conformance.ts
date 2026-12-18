@@ -100,7 +100,7 @@ export function outcomeToStatus(outcome: ConformanceOutcome): SupportCell['statu
 /**
  * Merge-policy note: the schema has no `provenance: 'unknown'` enum value, so
  * "unknown" in the merge policy means an ABSENT provenance (a bare/unset cell).
- * Absent, `apify`, and prior `conformance` cells are freely overwritable; only
+ * Absent, `apify`, `observed`, and prior `conformance` cells are freely overwritable; only
  * `manual`/`submission` (human-owned) cells are protected. This is enforced
  * inline in `applyConformanceReport`.
  */
@@ -137,7 +137,7 @@ export function buildCell(
  * Merge policy:
  *   - skip                          => leave the existing cell untouched (unknown stays unknown).
  *   - target cell absent / apify /
- *     prior conformance write       => OVERWRITE with the conformance cell.
+ *     observed / prior conformance  => OVERWRITE with the conformance cell.
  *   - target cell manual / submission
  *     AND the value would change     => DO NOT overwrite; record a ReviewFlag.
  *     (If a manual/submission cell already agrees with conformance, we leave it

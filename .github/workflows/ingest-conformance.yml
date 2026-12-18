@@ -89,7 +89,7 @@ jobs:
             - Provenance: `conformance`
             - Trigger: `${{ github.event_name }}`
 
-            Conformance data overwrites `apify`/unset/prior-conformance cells. Any
+            Conformance data overwrites `apify`/`observed`/unset/prior-conformance cells. Any
             conflicts against human-owned (`manual`/`submission`) cells were **not**
             applied — check the ingester step logs for `[review needed]` lines and
             resolve those by hand.

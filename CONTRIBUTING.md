@@ -36,7 +36,7 @@ resources.subscribe:
   source: https://example.com/evidence   # required unless status is `unknown`
   last_verified: "2026-06-15"            # YYYY-MM-DD
   version_tested: "0.45"
-  provenance: submission     # manual | conformance | apify | submission
+  provenance: submission     # manual | conformance | apify | submission | observed
 ```
 
 ### Support states
@@ -52,7 +52,30 @@ resources.subscribe:
 
 Where the claim came from: `manual` (hand-curated), `conformance` (SEP-1627
 conformance run), `apify` (seed import from `apify/mcp-client-capabilities`),
-or `submission` (this community flow). The bot always writes `submission`.
+`submission` (this community flow), or `observed` (what a client sent to the
+[canimcp probe](https://github.com/schalkneethling/canimcp-probe)). The bot
+always writes `submission`.
+
+#### Observed cells
+
+The probe is a community-run collector that Schalk Neethling operates; Blues
+does not run it. It records what MCP clients send when they connect to it and
+publishes an aggregated report, which canimcp ingests. Three rules govern the
+cells that report can produce:
+
+- **Observations only produce `yes`.** A client that does not declare a
+  capability might still support it, so an observation never writes `no` or
+  `partial`.
+- **Two reporters, or a maintainer.** A cell is promoted to `observed`
+  automatically only when one report shape that implies it was sent by at least
+  two distinct reporter labels. For a cell that comes from a method the client
+  called, such as `tools.call` from a `tools/call` request, that method's own
+  reporter count must be at least two. Anything less goes to maintainer review.
+- **`observed` never overwrites `manual`, `submission` or `conformance`.** It
+  may replace an `apify` cell or an earlier `observed` cell that already says
+  `yes`, which updates the evidence and provenance. A promotion that disagrees
+  with any existing non-`unknown` cell, such as an `apify` cell that says `no`,
+  is flagged for review and not written.
 
 ### The sourcing requirement
 

@@ -15,7 +15,8 @@
 ## Data-change checklist (if this touches `data/`)
 
 - [ ] Every non-`unknown` cell has a real `source` URL.
-- [ ] `provenance` is set correctly (`manual` / `conformance` / `apify` / `submission`).
+- [ ] `provenance` is set correctly (`manual` / `conformance` / `apify` / `submission` / `observed`).
+- [ ] Any `observed` cell is `yes`, meets the corroboration rule in CONTRIBUTING.md or has a maintainer's review, and replaces no `manual`, `submission` or `conformance` cell (see [CONTRIBUTING.md](../CONTRIBUTING.md#observed-cells)).
 - [ ] `last_verified` reflects when the claim was checked.
 - [ ] `status` is one of `yes` / `partial` / `no` / `unknown`.
 - [ ] Feature ids exist in `data/features.yaml`.

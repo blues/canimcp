@@ -24,7 +24,9 @@ is the rich presentation layer:
   `tools.annotations`, `resources.subscribe`, transports, and more.
 - **Sourced + dated evidence** — every non-`unknown` cell carries a `source`,
   `last_verified` date, and `provenance` (`manual` / `conformance` / `apify` /
-  `submission`).
+  `submission` / `observed`). `observed` cells come from a community-run probe
+  that Schalk Neethling operates; Blues does not run it. See
+  [CONTRIBUTING.md](CONTRIBUTING.md#observed-cells) for the rules they follow.
 - **4-state support** — `yes` / `partial` / `no` / `unknown` (aligned with
   [registry#718](https://github.com/modelcontextprotocol/registry/issues/718)).
 - **Feature-centric view** — a page per feature listing every client's status.

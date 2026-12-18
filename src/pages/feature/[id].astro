@@ -16,6 +16,7 @@ import {
   statusLabel,
   statusSymbol,
 } from '../../lib/matrix';
+import { PROVENANCE_FEATURE_PAGE_LABEL } from '../../lib/provenance';
 import type {
   Category,
   ClientMeta,
@@ -71,21 +72,6 @@ const rows = clients.map((client) => {
 const pageTitle = `${feature.title} — MCP client support · canimcp`;
 const pageDescription = `Which MCP clients support "${feature.title}"? A per-client compatibility breakdown across ${clients.length} clients.`;
 
-/** Human labels for provenance values. */
-function provenanceLabel(p: SupportCell['provenance']): string {
-  switch (p) {
-    case 'manual':
-      return 'Manually verified';
-    case 'conformance':
-      return 'Conformance test';
-    case 'apify':
-      return 'Automated (Apify)';
-    case 'submission':
-      return 'Community submission';
-    default:
-      return 'Unknown';
-  }
-}
 ---
 
 <Base title={pageTitle} description={pageDescription} specVersion={specVersion}>
@@ -212,7 +198,7 @@ function provenanceLabel(p: SupportCell['provenance']): string {
                       {cell.provenance && (
                         <div>
                           <dt class="inline font-medium">Source type:</dt>{' '}
-                          <dd class="inline">{provenanceLabel(cell.provenance)}</dd>
+                          <dd class="inline">{PROVENANCE_FEATURE_PAGE_LABEL[cell.provenance]}</dd>
                         </div>
                       )}
                     </dl>
