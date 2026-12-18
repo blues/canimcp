@@ -75,3 +75,22 @@ support:
     notes: OAuth used to authenticate remote (SSE/HTTP) servers.
     provenance: manual
     last_verified: 2026-07-01
+  instructions.delivered:
+    status: partial
+    provenance: submission
+    last_verified: 2026-12-18
+    notes: >-
+      Keeps the first 20,000 to 23,999 characters of a server's instructions
+      (33,000 tested), then tells the model how to get the rest.
+
+
+      - The notice: "... [truncated; call GetDynamicTools with this namespace
+      for the full text]". When told to make that call, the model got all 33,000
+      characters.
+
+      - Handshake: initialize, protocol 2025-11-25, client cursor-vscode 1.0.0.
+
+      - Tested on Linux with Grok 4.7. Cursor was renamed Grok Build on
+      2026-11-30, but the handshake still says cursor-vscode.
+    source: https://github.com/cmeans/mcp-instructions-canary/issues/25
+    version_tested: 3.35.11
