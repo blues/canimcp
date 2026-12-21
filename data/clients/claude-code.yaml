@@ -104,18 +104,38 @@ support:
   skills.list:
     status: yes
     source: https://code.claude.com/docs/en/mcp
-    notes: "Public beta; requires Claude Code v2.1.331 or later. Up to 100 skills per server."
+    notes: Public beta; requires Claude Code v2.1.331 or later. Up to 100 skills per
+      server.
     provenance: manual
     last_verified: 2026-11-25
   skills.get:
     status: yes
     source: https://code.claude.com/docs/en/mcp
-    notes: "Server skills run as /<server>:<skill> and load on demand."
+    notes: Server skills run as /<server>:<skill> and load on demand.
     provenance: manual
     last_verified: 2026-11-25
   skills.verify:
     status: yes
     source: https://github.com/modelcontextprotocol/ext-skills/blob/main/docs/implementations.md
-    notes: "Listed as beta (implements the released revision) by the Skills WG; per-version approval of server skills."
+    notes: Listed as beta (implements the released revision) by the Skills WG;
+      per-version approval of server skills.
     provenance: manual
     last_verified: 2026-11-25
+  instructions.delivered:
+    status: partial
+    provenance: submission
+    last_verified: 2026-12-18
+    notes: >-
+      Keeps the first 4,096 to 4,119 characters of a server's instructions
+      (33,000 tested).
+
+
+      - Handshake: server/discover, protocol 2026-07-28.
+
+      - Only this server configured (--strict-mcp-config, --tools ""), so the
+      cut doesn't depend on having several servers.
+
+      - Earlier: 2.1.349 cut at 4,096 with "… [truncated]"
+      (cmeans/mcp-synology#965).
+    source: https://github.com/cmeans/mcp-instructions-canary/issues/11
+    version_tested: 2.1.352
