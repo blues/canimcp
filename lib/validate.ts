@@ -10,7 +10,7 @@ export interface SupportCell {
   source?: string;
   last_verified?: string;
   version_tested?: string;
-  provenance?: 'manual' | 'conformance' | 'apify' | 'submission';
+  provenance?: 'manual' | 'conformance' | 'apify' | 'submission' | 'observed';
 }
 
 export interface ClientRecord {

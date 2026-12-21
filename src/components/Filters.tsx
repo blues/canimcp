@@ -6,7 +6,7 @@
  *   - free-text search over client + feature names,
  *   - a feature-CATEGORY filter (from the bundle's categories),
  *   - a support-STATE filter (yes / partial / no / unknown),
- *   - a PROVENANCE filter (manual / conformance / apify / submission).
+ *   - a PROVENANCE filter (one option per value in provenance.ts).
  *
  * It is a controlled component: the current FilterState lives in the parent
  * (MatrixTable) and changes are emitted via onChange. The parent decides which
@@ -14,6 +14,7 @@
  * resets everything, and the active-filter count is surfaced inline.
  */
 import type { Category, Provenance, Status } from '../lib/matrix';
+import { PROVENANCE_SHORT_LABEL, PROVENANCE_VALUES } from '../lib/provenance';
 
 export interface FilterState {
   /** Free-text query over client + feature titles. */
@@ -56,10 +57,7 @@ const STATE_OPTIONS: { value: Status | 'all'; label: string }[] = [
 
 const PROVENANCE_OPTIONS: { value: Provenance | 'all'; label: string }[] = [
   { value: 'all', label: 'All sources' },
-  { value: 'manual', label: 'Manual' },
-  { value: 'conformance', label: 'Conformance' },
-  { value: 'apify', label: 'Apify import' },
-  { value: 'submission', label: 'Submission' },
+  ...PROVENANCE_VALUES.map((value) => ({ value, label: PROVENANCE_SHORT_LABEL[value] })),
 ];
 
 export interface FiltersProps {

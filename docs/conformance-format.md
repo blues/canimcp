@@ -70,7 +70,7 @@ data (`manual`, `submission`). Conformance is authoritative for machine data but
 
 | Existing cell provenance            | Action for a `pass`/`fail` outcome |
 | ----------------------------------- | ---------------------------------- |
-| *absent* / `apify` / prior `conformance` | **Overwrite** with the new conformance cell. |
+| *absent* / `apify` / `observed` / prior `conformance` | **Overwrite** with the new conformance cell. |
 | `manual` / `submission`             | **Do not overwrite.** If the new value differs, record a **`[review needed]`** flag (client + feature + old→new) and print a warning. If it already agrees, do nothing. |
 
 `skip` outcomes never overwrite and never flag — they simply leave the cell as-is.

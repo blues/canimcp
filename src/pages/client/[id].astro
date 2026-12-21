@@ -17,6 +17,7 @@ import type {
   SupportCell,
 } from '../../lib/matrix';
 import { statusColorClass, statusLabel, statusSymbol } from '../../lib/matrix';
+import { PROVENANCE_CLIENT_PAGE_LABEL } from '../../lib/provenance';
 
 export async function getStaticPaths() {
   const bundle = loadMatrix();
@@ -44,14 +45,6 @@ const UNKNOWN_CELL: SupportCell = { status: 'unknown' };
 function getCell(featureId: string): SupportCell {
   return matrix[client.id]?.[featureId] ?? UNKNOWN_CELL;
 }
-
-/** Human labels for the provenance badge. */
-const PROVENANCE_LABEL: Record<string, string> = {
-  manual: 'Manual',
-  conformance: 'Conformance test',
-  apify: 'Automated crawl',
-  submission: 'Community submission',
-};
 
 /** Per-category tally of statuses for the quick summary. */
 function tally(category: Category): Record<Status, number> {
@@ -275,7 +268,7 @@ const pageDescription = `Which Model Context Protocol features ${client.title} s
                             <dt class="sr-only">Provenance</dt>
                             <dd>
                               <span class="inline-flex items-center rounded bg-gray-200 px-1.5 py-0.5 font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                                {PROVENANCE_LABEL[cell.provenance] ?? cell.provenance}
+                                {PROVENANCE_CLIENT_PAGE_LABEL[cell.provenance]}
                               </span>
                             </dd>
                           </div>
