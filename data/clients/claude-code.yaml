@@ -139,3 +139,15 @@ support:
       (cmeans/mcp-synology#965).
     source: https://github.com/cmeans/mcp-instructions-canary/issues/11
     version_tested: 2.1.352
+  tools.descriptions:
+    status: yes
+    provenance: submission
+    last_verified: 2026-12-21
+    notes: 'Default mode (descriptions loaded on demand through tool search): no cut
+      seen, all 10,240 characters tested arrived. The model sees tool names only
+      until it loads the tool. When descriptions load up front instead (tested
+      with --tools ""), the model gets only the first 4,096 to 4,119 characters.
+      Local (stdio) server. Handshake: server/discover, protocol 2026-07-28,
+      clientInfo claude-code 2.1.353.'
+    source: https://github.com/cmeans/mcp-instructions-canary/issues/31
+    version_tested: 2.1.353
