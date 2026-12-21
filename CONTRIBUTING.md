@@ -60,8 +60,8 @@ always writes `submission`.
 
 The probe is a community-run collector that Schalk Neethling operates; Blues
 does not run it. It records what MCP clients send when they connect to it and
-publishes an aggregated report, which canimcp ingests. Three rules govern the
-cells that report can produce:
+publishes an aggregated report, which canimcp ingests. These rules govern what
+that report can write:
 
 - **Observations only produce `yes`.** A client that does not declare a
   capability might still support it, so an observation never writes `no` or
@@ -76,6 +76,19 @@ cells that report can produce:
   `yes`, which updates the evidence and provenance. A promotion that disagrees
   with any existing non-`unknown` cell, such as an `apify` cell that says `no`,
   is flagged for review and not written.
+- **The source is a pinned copy of the report.** Each report is a committed
+  file in the probe's repository, and an `observed` cell's `source` is a
+  commit-pinned permalink to it. The link keeps resolving if the probe's
+  endpoint or domain goes away.
+- **The note says what kind of evidence it was.** A cell derived from a
+  declared capability, such as `roots.list` from a declared `roots`, is a
+  claim. A cell derived from a method the client called, such as `tools.call`
+  from a `tools/call` request, is behaviour. Both can be `yes`, and the
+  ingester writes which one it was in the cell's `notes`.
+- **`protocolVersion` passes the same gate.** An observed protocol revision may
+  move a client's top-level `protocolVersion` forward only, and only with two
+  distinct reporter labels or a maintainer's review. A revision older than the
+  recorded one is flagged and not applied.
 
 ### The sourcing requirement
 
