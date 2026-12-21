@@ -79,3 +79,14 @@ support:
       initialize, protocol 2025-11-25, clientInfo claude-ai 0.1.0.
     source: https://github.com/cmeans/mcp-instructions-canary/issues/10
     version_tested: 19.28495.1
+  tools.descriptions:
+    status: yes
+    provenance: submission
+    last_verified: 2026-12-21
+    notes: "Claude Desktop chat, local (stdio) server. No cut seen: all 10,240
+      characters tested arrived. Loaded on demand: the model sees tool names
+      only until it loads the tool through tool search. Remote connectors not
+      tested. Handshake: initialize, protocol 2025-11-25, clientInfo claude-ai
+      0.1.0."
+    source: https://github.com/cmeans/mcp-instructions-canary/issues/10
+    version_tested: 19.28495.1
