@@ -53,12 +53,29 @@ support:
   skills.list:
     status: yes
     source: https://claude.com/resources/articles/skills-over-mcp-tasks-and-more
-    notes: "Public beta; on by default for Pro, Max and Ultra, Team once an admin enables it, Enterprise coming soon."
+    notes: Public beta; on by default for Pro, Max and Ultra, Team once an admin
+      enables it, Enterprise coming soon.
     provenance: manual
     last_verified: 2026-11-25
   skills.get:
     status: yes
     source: https://claude.com/resources/articles/skills-over-mcp-tasks-and-more
-    notes: "Claude loads a skill only when it is needed."
+    notes: Claude loads a skill only when it is needed.
     provenance: manual
     last_verified: 2026-11-25
+  instructions.delivered:
+    status: partial
+    provenance: submission
+    last_verified: 2026-12-21
+    notes: >-
+      Claude Desktop chat. 
+
+
+      Local (stdio) servers: no instructions reached the model, before or after
+      it loaded the server's tools (33,000 characters tested, and none of the 18
+      local servers' instructions arrived). Servers the app connects itself,
+      such as Gmail and Notion: their instructions were in the model's context,
+      going by the model's own list. Those were not canary-tested. Handshake:
+      initialize, protocol 2025-11-25, clientInfo claude-ai 0.1.0.
+    source: https://github.com/cmeans/mcp-instructions-canary/issues/10
+    version_tested: 19.28495.1
