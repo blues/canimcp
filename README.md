@@ -56,6 +56,8 @@ is the rich presentation layer:
   - **Community submission bot** — file a
     [support report](../../issues/new?template=client-support-report.yml) and a
     bot opens a validated PR.
+- **Staged observations** from the probe go to `data/observations/`, not to the
+  client files — see [`docs/observation-format.md`](docs/observation-format.md).
 
 ## Data provenance & licensing
 

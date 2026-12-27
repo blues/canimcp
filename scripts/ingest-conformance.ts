@@ -22,6 +22,7 @@ import YAML from 'yaml';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import { loadFeatures, allFeatureIds, type FeatureTaxonomy } from '../lib/features';
+import { createClientFinder } from '../lib/match-client';
 import { validateClient, type ClientRecord, type SupportCell } from '../lib/validate';
 
 // ---------------------------------------------------------------------------
@@ -76,14 +77,7 @@ export interface ApplyResult {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Slugify a clientInfo name the same way client ids tend to be formed. */
-export function slugify(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
+export { slugify } from '../lib/match-client';
 
 /** pass => yes, fail => no, skip => null (leave cell untouched). */
 export function outcomeToStatus(outcome: ConformanceOutcome): SupportCell['status'] | null {
@@ -143,8 +137,7 @@ export function buildCell(
  *     (If a manual/submission cell already agrees with conformance, we leave it
  *      as-is and do not flag — nothing to review.)
  *
- * Matching: report.clientInfo_name is matched against each client's clientInfo_name,
- * then against its id, then against slugify(clientInfo_name) as a fallback.
+ * Matching: see createClientFinder in lib/match-client.ts.
  *
  * Returns deep-copied patched records so callers/tests never mutate their inputs.
  */
@@ -158,18 +151,7 @@ export function applyConformanceReport(
   const reviewFlags: ReviewFlag[] = [];
   const unmatched: string[] = [];
 
-  // Index clients for matching.
-  const byClientInfoName = new Map<string, ClientRecord>();
-  const byId = new Map<string, ClientRecord>();
-  const bySlug = new Map<string, ClientRecord>();
-  for (const c of existingClients) {
-    if (c.clientInfo_name) byClientInfoName.set(c.clientInfo_name, c);
-    byId.set(c.id, c);
-    bySlug.set(slugify(c.clientInfo_name ?? c.id), c);
-  }
-
-  const findClient = (name: string): ClientRecord | undefined =>
-    byClientInfoName.get(name) ?? byId.get(name) ?? bySlug.get(slugify(name));
+  const findClient = createClientFinder(existingClients);
 
   for (const result of report.results) {
     const client = findClient(result.clientInfo_name);

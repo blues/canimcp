@@ -101,7 +101,8 @@ A report result is matched to a `data/clients/<id>.yaml` record by, in order:
 
 1. exact match on the client's `clientInfo_name`,
 2. exact match on the client's `id`,
-3. match on `slugify(clientInfo_name)` (lowercase, non-`[a-z0-9._-]` → `-`).
+3. exact match on one of the client's `aliases`,
+4. match on `slugify(clientInfo_name)` (lowercase, non-`[a-z0-9._-]` → `-`).
 
 Unmatched results are reported and skipped (never error the whole run).
 

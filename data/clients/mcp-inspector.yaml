@@ -1,0 +1,6 @@
+id: mcp-inspector
+title: MCP Inspector
+url: https://github.com/modelcontextprotocol/inspector
+clientInfo_name: mcp-inspector
+aliases:
+  - inspector-client

@@ -50,6 +50,7 @@ export interface ClientMeta {
   url: string;
   vendor?: string;
   clientInfo_name?: string;
+  aliases?: string[];
   protocolVersion?: string;
   usage_rank?: number | null;
   platforms?: string[];

@@ -1,0 +1,253 @@
+{
+  "report_version": 1,
+  "generated_at": "2026-12-21T04:41:00.000Z",
+  "observation_window": {
+    "from": "2026-09-23",
+    "to": "2026-12-20"
+  },
+  "producer": {
+    "name": "canimcp-probe",
+    "url": "https://github.com/schalkneethling/canimcp-probe",
+    "commit": "5c77e98",
+    "environment": "https://canimcp-probe.browser-compat.dev"
+  },
+  "data_statement": {
+    "personal_data_stored": "pseudonymous reporter labels only",
+    "details": "docs/pilot-spec.md, section 6: privacy and retention"
+  },
+  "licence": "CC-BY-4.0",
+  "shapes": [
+    {
+      "shape_id": "0cb0ee099c0fde78",
+      "clientInfo_name": "claude-code",
+      "clientInfo_suppressed": false,
+      "clientInfo_title": null,
+      "clientInfo_version": "2.1.333",
+      "protocol_revision": "2025-11-25",
+      "era": "legacy",
+      "capabilities": {
+        "extensions": {
+          "key_paths": [
+            [
+              "io.modelcontextprotocol/ui"
+            ]
+          ]
+        },
+        "roots": {
+          "listChanged": true
+        },
+        "sampling": {}
+      },
+      "withheld_key_paths": 0,
+      "methods": {
+        "initialize": {
+          "requests": 2,
+          "reporters": 2
+        },
+        "tools/call": {
+          "requests": 1,
+          "reporters": 1
+        },
+        "tools/list": {
+          "requests": 2,
+          "reporters": 2
+        },
+        "notifications/initialized": {
+          "requests": 1,
+          "reporters": 1
+        }
+      },
+      "transport": {
+        "revision_conveyed_by": {
+          "initialize": 2,
+          "protocol_version_header": 2
+        },
+        "session_id_echoed": {
+          "true": 2
+        },
+        "initialized_notification_sent": {
+          "false": 1,
+          "true": 1
+        },
+        "get_stream_attempted": {
+          "false": 2
+        },
+        "delete_sent": {
+          "false": 2
+        },
+        "accepts": {
+          "json_and_sse": 2
+        },
+        "origin_header_present": {
+          "false": 2
+        }
+      },
+      "fellBackFromModern": true,
+      "encounters": 2,
+      "requests": 6,
+      "reporters": 2,
+      "anonymous_encounters": 0,
+      "days_seen": 2,
+      "first_seen": "2026-12-14",
+      "last_seen": "2026-12-16"
+    },
+    {
+      "shape_id": "38e681b29a7d472f",
+      "clientInfo_name": "cursor-vscode",
+      "clientInfo_suppressed": false,
+      "clientInfo_title": {
+        "_withheld": true
+      },
+      "clientInfo_version": "1.0.0",
+      "protocol_revision": "2026-07-28",
+      "era": "modern",
+      "capabilities": {},
+      "withheld_key_paths": 0,
+      "methods": {
+        "tools/list": {
+          "requests": 1,
+          "reporters": 0
+        }
+      },
+      "transport": {
+        "revision_conveyed_by": {
+          "protocol_version_header": 1,
+          "request_meta": 1
+        },
+        "session_id_echoed": {},
+        "initialized_notification_sent": {},
+        "get_stream_attempted": {},
+        "delete_sent": {},
+        "accepts": {
+          "json_and_sse": 1
+        },
+        "origin_header_present": {
+          "false": 1
+        }
+      },
+      "fellBackFromModern": "unknown",
+      "encounters": 1,
+      "requests": 1,
+      "reporters": 0,
+      "anonymous_encounters": 1,
+      "days_seen": 1,
+      "first_seen": "2026-12-17",
+      "last_seen": "2026-12-17"
+    },
+    {
+      "shape_id": "9075f24695944124",
+      "clientInfo_name": null,
+      "clientInfo_suppressed": true,
+      "clientInfo_title": null,
+      "clientInfo_version": "0.0.1",
+      "protocol_revision": "2025-11-25",
+      "era": "legacy",
+      "capabilities": {
+        "experimental": {
+          "key_paths": []
+        }
+      },
+      "withheld_key_paths": 1,
+      "methods": {
+        "initialize": {
+          "requests": 1,
+          "reporters": 1
+        },
+        "other": {
+          "requests": 1,
+          "reporters": 1
+        }
+      },
+      "transport": {
+        "revision_conveyed_by": {
+          "initialize": 1,
+          "protocol_version_header": 1
+        },
+        "session_id_echoed": {
+          "true": 1
+        },
+        "initialized_notification_sent": {
+          "false": 1
+        },
+        "get_stream_attempted": {
+          "false": 1
+        },
+        "delete_sent": {
+          "false": 1
+        },
+        "accepts": {
+          "json_and_sse": 1
+        },
+        "origin_header_present": {
+          "false": 1
+        }
+      },
+      "fellBackFromModern": "unknown",
+      "encounters": 1,
+      "requests": 2,
+      "reporters": 1,
+      "anonymous_encounters": 0,
+      "days_seen": 1,
+      "first_seen": "2026-12-18",
+      "last_seen": "2026-12-18"
+    },
+    {
+      "shape_id": "9d3114158e81c47c",
+      "clientInfo_name": "claude-code",
+      "clientInfo_suppressed": false,
+      "clientInfo_title": null,
+      "clientInfo_version": "2.1.333",
+      "protocol_revision": "2027-01-01",
+      "era": "modern",
+      "capabilities": {},
+      "withheld_key_paths": 0,
+      "methods": {
+        "server/discover": {
+          "requests": 1,
+          "reporters": 1
+        }
+      },
+      "transport": {
+        "revision_conveyed_by": {
+          "protocol_version_header": 1,
+          "request_meta": 1
+        },
+        "session_id_echoed": {},
+        "initialized_notification_sent": {},
+        "get_stream_attempted": {},
+        "delete_sent": {},
+        "accepts": {
+          "json_and_sse": 1
+        },
+        "origin_header_present": {
+          "false": 1
+        }
+      },
+      "fellBackFromModern": "unknown",
+      "encounters": 1,
+      "requests": 1,
+      "reporters": 1,
+      "anonymous_encounters": 0,
+      "days_seen": 1,
+      "first_seen": "2026-12-16",
+      "last_seen": "2026-12-16"
+    }
+  ],
+  "clients": [
+    {
+      "clientInfo_name": "claude-code",
+      "reporters": 2,
+      "shape_ids": [
+        "0cb0ee099c0fde78",
+        "9d3114158e81c47c"
+      ]
+    },
+    {
+      "clientInfo_name": "cursor-vscode",
+      "reporters": 0,
+      "shape_ids": [
+        "38e681b29a7d472f"
+      ]
+    }
+  ]
+}

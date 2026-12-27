@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { loadFeatures, allFeatureIds, type FeatureTaxonomy } from './features';
+import { assertUniqueAliases } from './match-client';
 import { validateClient, type ClientRecord, type SupportCell } from './validate';
 
 export interface MatrixBundle {
@@ -34,6 +35,7 @@ export function loadClients(
     seen.add(client.id);
     clients.push(client);
   }
+  assertUniqueAliases(clients);
   return clients;
 }
 
