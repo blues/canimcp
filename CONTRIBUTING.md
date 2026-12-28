@@ -71,6 +71,7 @@ that report can write:
   two distinct reporter labels. For a cell that comes from a method the client
   called, such as `tools.call` from a `tools/call` request, that method's own
   reporter count must be at least two. Anything less goes to maintainer review.
+  Counts from two shapes never add up, because one person can send both.
 - **`observed` never overwrites `manual`, `submission` or `conformance`.** It
   may replace an `apify` cell or an earlier `observed` cell that already says
   `yes`, which updates the evidence and provenance. A promotion that disagrees
@@ -83,12 +84,16 @@ that report can write:
 - **The note says what kind of evidence it was.** A cell derived from a
   declared capability, such as `roots.list` from a declared `roots`, is a
   claim. A cell derived from a method the client called, such as `tools.call`
-  from a `tools/call` request, is behaviour. Both can be `yes`, and the
-  ingester writes which one it was in the cell's `notes`.
+  from a `tools/call` request, is behaviour. So is a cell derived from the
+  format of its requests, such as `transport.streamable_http` from requests
+  sent as HTTP POST. All three can be `yes`, and the ingester writes which one
+  it was in the cell's `notes`.
 - **`protocolVersion` passes the same gate.** An observed protocol revision may
   move a client's top-level `protocolVersion` forward only, and only with two
   distinct reporter labels or a maintainer's review. A revision older than the
-  recorded one is flagged and not applied.
+  recorded one is flagged and not applied. One newer than the `spec_version` in
+  `data/features.yaml` always needs a maintainer, because the probe accepts any
+  date as a revision.
 
 Until it is promoted, an observation waits in `data/observations/`, which a
 script writes and nobody edits by hand. See
@@ -174,7 +179,7 @@ back with evidence.
 `clientInfo_name` is the name the client sends as `clientInfo.name`, which the
 ingesters use to find the record. If a client has sent other names, for example
 in an older version, list them under `aliases`. An alias cannot also be the
-name, id or alias of another client.
+name, id or alias of another client, or the slug of its name.
 
 ---
 

@@ -50,6 +50,7 @@ describe('aliases on client records', () => {
     ['clientInfo_name', client('b', { clientInfo_name: 'taken' })],
     ['id', client('taken')],
     ['alias', client('b', { aliases: ['taken'] })],
+    ["clientInfo_name's slug", client('b', { clientInfo_name: 'Taken' })],
   ])("rejects an alias that is another client's %s", (_field, other) => {
     const claimant = client('a', { aliases: ['taken'] });
     expect(() => assertUniqueAliases([claimant, other])).toThrow(/"taken"/);

@@ -2,17 +2,14 @@
 
 This document describes how a report from the
 [canimcp probe](https://github.com/schalkneethling/canimcp-probe) becomes staged
-observations in canimcp. The probe is a community-run collector that Schalk
+observations in canimcp, and how those reach a client's record. The probe is a community-run collector that Schalk
 Neethling operates; Blues does not run it.
 
 It is implemented by
 [`scripts/ingest-observations.ts`](../scripts/ingest-observations.ts). The rules
 were agreed in [#32](https://github.com/blues/canimcp/issues/32).
 
-> The ingester writes only to `data/observations/`. It never changes
-> `data/clients/`, and the site does not show staged observations yet.
-> [CONTRIBUTING.md](../CONTRIBUTING.md#observed-cells) has the rules for
-> promoting one to a client's record.
+The site does not show staged observations yet, only promoted ones.
 
 ## 1. Input
 
@@ -110,7 +107,57 @@ does not compare dates. A client that the report no longer mentions loses its
 file. If a client's observations did not change, its file is left as it is,
 with the earlier `report_url`, which still resolves to a report that holds them.
 
-## 5. Running the ingester
+## 5. Promotion
+
+After staging, [`lib/promote-observations.ts`](../lib/promote-observations.ts)
+decides what to write to `data/clients/`.
+[CONTRIBUTING.md](../CONTRIBUTING.md#observed-cells) has the rules. In short:
+
+| Existing cell                                         | Two reporters in one shape, or approved | Neither        |
+| ----------------------------------------------------- | --------------------------------------- | -------------- |
+| None, or `unknown` that no person or test run set     | Written                                 | Flagged        |
+| `apify`, `yes`                                        | Replaced                                | Flagged        |
+| `observed`, `yes`                                     | Updated                                 | Left as it is  |
+| `manual`, `submission`, `conformance` or none, `yes`  | Left as it is                           | Left as it is  |
+| Anything else                                         | Flagged                                 | Flagged        |
+
+A flag is a `[review needed]` line in the output. It names the client, the
+feature, the counts and the existing cell.
+
+A promoted cell looks like this:
+
+```yaml
+roots.list:
+  status: yes
+  provenance: observed
+  source: https://github.com/schalkneethling/canimcp-probe/blob/<commit>/reports/2026-12-21.json
+  last_verified: 2026-12-16
+  version_tested: 2.1.333
+  notes: "Declared capability: roots. 2 reporters, 6 requests."
+```
+
+- **`last_verified`** is the last day that the evidence was seen, not the date of
+  the report.
+- **`version_tested`** lists the versions in the shapes that passed. Cursor sends
+  `1.0.0` in every release, so its version is left out. So is text that does not
+  look like a version.
+- **`notes`** has the counts of the shape with the most reporters, and says if
+  other shapes passed too. Their counts are not added up, because two shapes can
+  share a reporter.
+- **`source`** changes only when something else in the cell does.
+
+An observed cell is not replaced with older evidence, so ingesting an old report
+again does not turn it back.
+
+A client's `protocolVersion` passes the same gate and only moves forward. A
+revision newer than the `spec_version` in `data/features.yaml` always needs an
+approval, because the probe accepts any date. What a client sent through
+`mcp-remote` does not count for it, because `mcp-remote` made that connection.
+
+The rest of the client file, comments included, stays as it was. A comment inside
+a cell that is replaced is lost.
+
+## 6. Running the ingester
 
 ```bash
 npx tsx scripts/ingest-observations.ts path/to/2026-12-21.json \
@@ -120,5 +167,19 @@ npx tsx scripts/ingest-observations.ts path/to/2026-12-21.json \
 The second argument has to be the permalink of the same report, pinned to a full
 commit hash, because it becomes the `source` of a promoted cell.
 
+To approve something that only one reporter sent, a maintainer adds `--promote`
+with the client id and the feature id, or the protocol revision, as often as
+needed:
+
+```bash
+  --promote mcp-inspector:tools.call --promote cursor-vscode:protocolVersion=2025-11-25
+```
+
+An approval stands in for the second reporter, and the cell's `notes` say so. It
+does not override a cell that a person or a conformance run wrote, and a
+`[review needed]` line says when it changed nothing; edit the client file for
+that. An approval for something the report does not have fails before anything is
+written.
+
 `tests/fixtures/golden-observation-report.json` is a test fixture. Do not ingest
-it into `data/observations`.
+it: it writes to both `data/observations` and `data/clients`.

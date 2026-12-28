@@ -37,14 +37,20 @@ export function createClientFinder(
     byClientInfoName.get(name) ?? byId.get(name) ?? byAlias.get(name) ?? bySlug.get(slugify(name));
 }
 
-/** Throw if an alias is also another client's clientInfo_name, id or alias. */
+/**
+ * Throw if an alias would match another client: by its clientInfo_name, id or
+ * alias, or by its slug, whose match the alias would take over.
+ */
 export function assertUniqueAliases(clients: ClientRecord[]): void {
   for (const client of clients) {
     for (const alias of client.aliases ?? []) {
       const other = clients.find(
         (c) =>
           c !== client &&
-          (c.clientInfo_name === alias || c.id === alias || c.aliases?.includes(alias)),
+          (c.clientInfo_name === alias ||
+            c.id === alias ||
+            c.aliases?.includes(alias) ||
+            slugify(c.clientInfo_name ?? c.id) === alias),
       );
       if (other) {
         throw new Error(

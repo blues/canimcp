@@ -43,6 +43,19 @@ export type ClientObservations = {
   observations: StagedObservation[];
 };
 
+/** A protocol revision that one shape declared over the client's own connection. */
+export type ObservedRevision = { protocol_revision: string; reporters: number; requests: number };
+
+/** Everything a report says about the clients it matched. */
+export type Staging = {
+  /** Staging files, keyed by client id. */
+  staged: Record<string, ClientObservations>;
+  /** Protocol revisions, keyed by client id. */
+  revisions: Record<string, ObservedRevision[]>;
+  /** Ids of the clients whose every observation came from the same one reporter. */
+  oneReporter: Set<string>;
+};
+
 const schema = JSON.parse(
   fs.readFileSync(path.join(process.cwd(), 'schema/client-observations.schema.json'), 'utf8'),
 );
