@@ -90,6 +90,10 @@ that report can write:
   distinct reporter labels or a maintainer's review. A revision older than the
   recorded one is flagged and not applied.
 
+Until it is promoted, an observation waits in `data/observations/`, which a
+script writes and nobody edits by hand. See
+[`docs/observation-format.md`](docs/observation-format.md).
+
 ### The sourcing requirement
 
 **Every `yes` / `partial` / `no` cell must carry a real `source`.** This is the
@@ -166,6 +170,11 @@ Create `data/clients/<id>.yaml` with at least the required top-level fields
 (`id`, `title`, `url`) and any support cells you can source. Unlisted features
 default to `unknown` at build time, so you only need to record what you can
 back with evidence.
+
+`clientInfo_name` is the name the client sends as `clientInfo.name`, which the
+ingesters use to find the record. If a client has sent other names, for example
+in an older version, list them under `aliases`. An alias cannot also be the
+name, id or alias of another client.
 
 ---
 

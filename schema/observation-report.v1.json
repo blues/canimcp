@@ -1,0 +1,780 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://canimcp-probe.browser-compat.dev/schema/observation-report/v1.json",
+  "type": "object",
+  "properties": {
+    "report_version": {
+      "type": "number",
+      "const": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "observation_window": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/date"
+        },
+        "to": {
+          "$ref": "#/definitions/date"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "producer": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "const": "canimcp-probe"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "environment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "commit",
+        "environment"
+      ],
+      "additionalProperties": false
+    },
+    "data_statement": {
+      "type": "object",
+      "properties": {
+        "personal_data_stored": {
+          "type": "string",
+          "const": "pseudonymous reporter labels only"
+        },
+        "details": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "personal_data_stored",
+        "details"
+      ],
+      "additionalProperties": false
+    },
+    "licence": {
+      "type": "string",
+      "const": "CC-BY-4.0"
+    },
+    "shapes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/shape"
+      }
+    },
+    "clients": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/clientSummary"
+      },
+      "description": "One entry per published clientInfo name, across all of its versions. Its reporters count is client-wide and does not say which reporter sent which capability, so it cannot corroborate a single capability. It can only rule corroboration out: reporters 1 means every version came from one label."
+    }
+  },
+  "required": [
+    "report_version",
+    "generated_at",
+    "observation_window",
+    "producer",
+    "data_statement",
+    "licence",
+    "shapes",
+    "clients"
+  ],
+  "additionalProperties": false,
+  "title": "canimcp-probe observation report, version 1",
+  "description": "One report covers one observation window and lists one entry per published shape. It holds no canimcp feature ids: mapping protocol facts to features is canimcp's ingest step.",
+  "definitions": {
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "A UTC day."
+    },
+    "shape": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "shape_id": {
+              "$ref": "#/definitions/shapeId"
+            },
+            "clientInfo_name": {
+              "type": "null"
+            },
+            "clientInfo_suppressed": {
+              "type": "boolean",
+              "const": true
+            },
+            "clientInfo_title": {
+              "type": "null"
+            },
+            "clientInfo_version": {
+              "description": "Published when it has 64 characters or fewer and uses only ASCII letters, digits and . + _ -, or when at least two distinct reporter labels sent it, whether or not the name is suppressed. Otherwise it is withheld, and one shape can then cover several versions. null when the client sent no version.",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/cappedString"
+                }
+              ]
+            },
+            "protocol_revision": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "description": "The protocol revision the client declared, which is a date."
+            },
+            "era": {
+              "type": "string",
+              "enum": [
+                "legacy",
+                "modern"
+              ]
+            },
+            "capabilities": {
+              "$ref": "#/definitions/capabilities"
+            },
+            "withheld_key_paths": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "How many distinct capability keys this shape's encounters sent that the report withholds, because no rule publishes them: each was sent by fewer than two distinct reporter labels, and is neither a known extension id nor a key the MCP specification names in that place. A top-level key named _truncated or __proto__ is always withheld. A key below a withheld key is not counted again. Above 0, the published keys are a partial list. It covers only keys the probe stored: not a key over 200 characters, and not a key below extensions or experimental when the capabilities are a truncated key list. Not part of the shape id."
+            },
+            "methods": {
+              "$ref": "#/definitions/methods"
+            },
+            "transport": {
+              "$ref": "#/definitions/transport"
+            },
+            "fellBackFromModern": {
+              "anyOf": [
+                {
+                  "type": "boolean",
+                  "const": true
+                },
+                {
+                  "type": "string",
+                  "const": "unknown"
+                }
+              ],
+              "description": "true when a rejected modern request was followed within 60 seconds by an initialize from the same reporter label; otherwise unknown, never false."
+            },
+            "encounters": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "A legacy session, or one modern request."
+            },
+            "requests": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "Every HTTP request in those encounters."
+            },
+            "reporters": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Distinct reporter labels."
+            },
+            "anonymous_encounters": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Encounters with no reporter label."
+            },
+            "days_seen": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "Distinct UTC days with at least one of those requests."
+            },
+            "first_seen": {
+              "$ref": "#/definitions/date"
+            },
+            "last_seen": {
+              "$ref": "#/definitions/date"
+            }
+          },
+          "required": [
+            "shape_id",
+            "clientInfo_name",
+            "clientInfo_suppressed",
+            "clientInfo_title",
+            "clientInfo_version",
+            "protocol_revision",
+            "era",
+            "capabilities",
+            "withheld_key_paths",
+            "methods",
+            "transport",
+            "fellBackFromModern",
+            "encounters",
+            "requests",
+            "reporters",
+            "anonymous_encounters",
+            "days_seen",
+            "first_seen",
+            "last_seen"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "shape_id": {
+              "$ref": "#/definitions/shapeId"
+            },
+            "clientInfo_name": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/text"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "null when the client sent no name."
+            },
+            "clientInfo_suppressed": {
+              "type": "boolean",
+              "const": false
+            },
+            "clientInfo_title": {
+              "description": "Published only if at least two distinct reporter labels sent it, even for a known client, and only with a name. null when the client sent no title, and in a suppressed shape.",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/cappedString"
+                }
+              ]
+            },
+            "clientInfo_version": {
+              "description": "Published when it has 64 characters or fewer and uses only ASCII letters, digits and . + _ -, or when at least two distinct reporter labels sent it, whether or not the name is suppressed. Otherwise it is withheld, and one shape can then cover several versions. null when the client sent no version.",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/cappedString"
+                }
+              ]
+            },
+            "protocol_revision": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "description": "The protocol revision the client declared, which is a date."
+            },
+            "era": {
+              "type": "string",
+              "enum": [
+                "legacy",
+                "modern"
+              ]
+            },
+            "capabilities": {
+              "$ref": "#/definitions/capabilities"
+            },
+            "withheld_key_paths": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "How many distinct capability keys this shape's encounters sent that the report withholds, because no rule publishes them: each was sent by fewer than two distinct reporter labels, and is neither a known extension id nor a key the MCP specification names in that place. A top-level key named _truncated or __proto__ is always withheld. A key below a withheld key is not counted again. Above 0, the published keys are a partial list. It covers only keys the probe stored: not a key over 200 characters, and not a key below extensions or experimental when the capabilities are a truncated key list. Not part of the shape id."
+            },
+            "methods": {
+              "$ref": "#/definitions/methods"
+            },
+            "transport": {
+              "$ref": "#/definitions/transport"
+            },
+            "fellBackFromModern": {
+              "anyOf": [
+                {
+                  "type": "boolean",
+                  "const": true
+                },
+                {
+                  "type": "string",
+                  "const": "unknown"
+                }
+              ],
+              "description": "true when a rejected modern request was followed within 60 seconds by an initialize from the same reporter label; otherwise unknown, never false."
+            },
+            "encounters": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "A legacy session, or one modern request."
+            },
+            "requests": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "Every HTTP request in those encounters."
+            },
+            "reporters": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Distinct reporter labels."
+            },
+            "anonymous_encounters": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Encounters with no reporter label."
+            },
+            "days_seen": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "Distinct UTC days with at least one of those requests."
+            },
+            "first_seen": {
+              "$ref": "#/definitions/date"
+            },
+            "last_seen": {
+              "$ref": "#/definitions/date"
+            }
+          },
+          "required": [
+            "shape_id",
+            "clientInfo_name",
+            "clientInfo_suppressed",
+            "clientInfo_title",
+            "clientInfo_version",
+            "protocol_revision",
+            "era",
+            "capabilities",
+            "withheld_key_paths",
+            "methods",
+            "transport",
+            "fellBackFromModern",
+            "encounters",
+            "requests",
+            "reporters",
+            "anonymous_encounters",
+            "days_seen",
+            "first_seen",
+            "last_seen"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "description": "What one client version declared at one protocol revision. clientInfo_suppressed is true when a name was sent but is withheld, because it is not on the known-client allowlist and fewer than two distinct reporter labels sent it. A suppressed shape withholds its title too, because a title can repeat the name."
+    },
+    "shapeId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$",
+      "description": "First 16 hex characters of the SHA-256 of the shape's published fields as canonical JSON: every field from clientInfo_name to capabilities. A suppressed name is null there, so the id never hashes it."
+    },
+    "text": {
+      "type": "string",
+      "description": "A string as the client sent it, up to 200 characters. It can be empty.",
+      "maxLength": 200
+    },
+    "truncatedString": {
+      "type": "object",
+      "properties": {
+        "_truncated": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "_truncated"
+      ],
+      "additionalProperties": false,
+      "description": "Stands in for a string longer than 200 characters."
+    },
+    "withheldString": {
+      "type": "object",
+      "properties": {
+        "_withheld": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "_withheld"
+      ],
+      "additionalProperties": false,
+      "description": "Stands in for a string the client sent that is not published, because fewer than two distinct reporter labels sent it. Two such strings can differ."
+    },
+    "cappedString": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/text"
+        },
+        {
+          "$ref": "#/definitions/truncatedString"
+        },
+        {
+          "$ref": "#/definitions/withheldString"
+        }
+      ],
+      "description": "null when the client did not send the string."
+    },
+    "capabilities": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_truncated": {
+              "not": {}
+            },
+            "roots": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "$ref": "#/definitions/reducedValue"
+              }
+            },
+            "sampling": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "$ref": "#/definitions/reducedValue"
+              }
+            },
+            "elicitation": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "$ref": "#/definitions/reducedValue"
+              }
+            },
+            "tasks": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "$ref": "#/definitions/reducedValue"
+              }
+            }
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/keyPaths"
+          }
+        },
+        {
+          "$ref": "#/definitions/truncatedCapabilities"
+        }
+      ],
+      "description": "The declared capabilities. The top-level keys the MCP specification defines with a fixed shape (roots, sampling, elicitation, tasks) are published with their nesting, their keys sorted, and each string or number replaced by the name of its type. A key nested in them is published only if any published revision of the specification names it there, or at least two distinct reporter labels sent it there; otherwise it is left out with everything below it, the object it was in gets _withheld: true, and withheld_key_paths counts it. So an object without _withheld is published with every key the probe stored, and {} means the client sent it empty, apart from keys over 200 characters. experimental, extensions and any other key are published without their values, as key paths. A key the specification does not define is itself published only if at least two distinct reporter labels sent it. null when the client sent no capabilities."
+    },
+    "reducedValue": {
+      "description": "A value inside a capability the MCP specification defines. true, false and null are published as sent. A string or a number is replaced by the name of its type, \"string\" or \"number\".",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "string",
+            "number"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/reducedValue"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/reducedValue"
+          }
+        }
+      ]
+    },
+    "keyPaths": {
+      "type": "object",
+      "properties": {
+        "key_paths": {
+          "type": "array",
+          "items": {
+            "minItems": 1,
+            "maxItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        }
+      },
+      "required": [
+        "key_paths"
+      ],
+      "additionalProperties": false,
+      "description": "Stands in for a capability value that is not published. Under extensions and experimental, key_paths lists the keys directly below, such as an extension id, each as a list of one key name. Under any other key it is empty. Anything nested deeper is never published, and neither are the values. A key is listed only if it is a known extension id or at least two distinct reporter labels sent it; withheld_key_paths counts the rest."
+    },
+    "truncatedCapabilities": {
+      "type": "object",
+      "properties": {
+        "_truncated": {
+          "type": "boolean",
+          "const": true
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/text"
+          }
+        },
+        "keys_complete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "_truncated",
+        "keys",
+        "keys_complete"
+      ],
+      "additionalProperties": false,
+      "description": "Stands in for capabilities over 8 KiB in the form the probe stores them. keys lists top-level keys, sorted. keys_complete is false when any key was left out, because it was too long, did not fit or is withheld. It says nothing about the keys below extensions or experimental, which are not kept."
+    },
+    "methods": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "initialize",
+          "ping",
+          "server/discover",
+          "completion/complete",
+          "logging/setLevel",
+          "prompts/get",
+          "prompts/list",
+          "resources/list",
+          "resources/templates/list",
+          "resources/read",
+          "resources/subscribe",
+          "resources/unsubscribe",
+          "subscriptions/listen",
+          "tools/call",
+          "tools/list",
+          "notifications/cancelled",
+          "notifications/progress",
+          "notifications/initialized",
+          "notifications/roots/list_changed",
+          "tasks/get",
+          "tasks/result",
+          "tasks/list",
+          "tasks/cancel",
+          "other"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reporters": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "requests",
+          "reporters"
+        ],
+        "additionalProperties": false
+      },
+      "description": "For each JSON-RPC method, how many requests carried it and how many distinct reporter labels sent it in an encounter they opened. A legacy call whose label differs from the one on its session's initialize, or that has a label when the initialize did not, is counted only in requests, so send the same label for a whole session. The per-method reporters count is what corroborates a feature derived from a method, because two labels that send the same shape need not call the same methods. The names are the client requests and notifications that @modelcontextprotocol/core 2.3.1 defines (ClientRequestSchema and ClientNotificationSchema), plus the tasks extension's requests. Any other method is counted under other, so a client cannot put free text in the report through a method name. A request with no single method, such as a GET or a batch, and a request the probe refused before routing it, are counted only in the shape's requests."
+    },
+    "transport": {
+      "type": "object",
+      "properties": {
+        "revision_conveyed_by": {
+          "type": "object",
+          "properties": {
+            "initialize": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "request_meta": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "protocol_version_header": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "additionalProperties": false,
+          "description": "How many encounters carried the protocol revision in each place. One encounter can use two, so the counts can add up to more than encounters."
+        },
+        "session_id_echoed": {
+          "description": "Legacy sessions only: true when a later request sent back the session id the probe issued, false when no request did, whether or not the client sent others.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/booleanDistribution"
+            }
+          ]
+        },
+        "initialized_notification_sent": {
+          "description": "Counted only for sessions whose id was echoed, because no other request can be tied to its session.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/booleanDistribution"
+            }
+          ]
+        },
+        "get_stream_attempted": {
+          "description": "Counted only for sessions whose id was echoed. true when the client sent a GET in the session.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/booleanDistribution"
+            }
+          ]
+        },
+        "delete_sent": {
+          "description": "Counted only for sessions whose id was echoed. true when the client sent a DELETE in the session.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/booleanDistribution"
+            }
+          ]
+        },
+        "accepts": {
+          "type": "object",
+          "properties": {
+            "json_and_sse": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "json_only": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "sse_only": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "neither": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "additionalProperties": false,
+          "description": "The Accept header of the request that opened the encounter, reduced to a preference. An absent header counts as neither."
+        },
+        "origin_header_present": {
+          "description": "Whether the request that opened the encounter had an Origin header.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/booleanDistribution"
+            }
+          ]
+        }
+      },
+      "required": [
+        "revision_conveyed_by",
+        "session_id_echoed",
+        "initialized_notification_sent",
+        "get_stream_attempted",
+        "delete_sent",
+        "accepts",
+        "origin_header_present"
+      ],
+      "additionalProperties": false,
+      "description": "Transport facts for each encounter, as distributions. Each is a presence or match fact; no header value is published."
+    },
+    "booleanDistribution": {
+      "type": "object",
+      "properties": {
+        "true": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "false": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "additionalProperties": false,
+      "description": "How many encounters had each value, counting only encounters where the fact applies; empty when it applies to no encounter. Never a single majority value."
+    },
+    "clientSummary": {
+      "type": "object",
+      "properties": {
+        "clientInfo_name": {
+          "$ref": "#/definitions/text"
+        },
+        "reporters": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "shape_ids": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/shapeId"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "clientInfo_name",
+        "reporters",
+        "shape_ids"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

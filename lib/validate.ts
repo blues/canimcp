@@ -19,6 +19,7 @@ export interface ClientRecord {
   vendor?: string;
   url: string;
   clientInfo_name?: string;
+  aliases?: string[];
   platforms?: string[];
   protocolVersion?: string;
   usage_rank?: number | null;

@@ -18,6 +18,13 @@
       "type": "string",
       "description": "params.clientInfo.name from initialize (for matching)."
     },
+    "aliases": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Other clientInfo.name values this client sends, for example in an older version. Matched exactly."
+    },
     "platforms": {
       "type": "array",
       "items": {

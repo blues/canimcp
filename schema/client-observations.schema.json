@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://canimcp.dev/schema/client-observations.schema.json",
+  "title": "canimcp staged observations of one client",
+  "type": "object",
+  "required": ["client_id", "report_url", "observations"],
+  "additionalProperties": false,
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "The id of the record in data/clients/."
+    },
+    "report_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Permalink to the report, pinned to a commit."
+    },
+    "observations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/observation" }
+    }
+  },
+  "definitions": {
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "feature_id",
+        "evidence",
+        "shape_id",
+        "clientInfo_name",
+        "version",
+        "protocol_revision",
+        "reporters",
+        "requests",
+        "first_seen",
+        "last_seen"
+      ],
+      "properties": {
+        "feature_id": { "type": "string" },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "name"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["declared_capability", "called_method", "request_format"]
+            },
+            "name": { "type": "string", "minLength": 1 }
+          }
+        },
+        "shape_id": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+        "clientInfo_name": { "type": "string", "minLength": 1 },
+        "version": { "type": ["string", "null"], "minLength": 1 },
+        "protocol_revision": { "type": "string", "format": "date" },
+        "reporters": { "type": "integer", "minimum": 0 },
+        "requests": { "type": "integer", "minimum": 1 },
+        "first_seen": { "type": "string", "format": "date" },
+        "last_seen": { "type": "string", "format": "date" }
+      }
+    }
+  }
+}
