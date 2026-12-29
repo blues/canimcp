@@ -3,17 +3,21 @@
  *
  * Reads a report from the canimcp probe (schema/observation-report.v1.json),
  * maps the protocol facts in it to canimcp feature ids, and writes the result
- * to data/observations/<client-id>.yaml. It never changes data/clients. See
+ * to data/observations/<client-id>.yaml. What two reporters agree on, or a
+ * maintainer approves, it also writes to data/clients. See
  * docs/observation-format.md.
  *
- * The core is the pure function `stageObservations`. `main()` does the file IO
- * and writes nothing until the whole report has been validated and mapped.
+ * The core is two pure functions, `stageObservations` here and
+ * `promoteObservations` in lib/promote-observations.ts. `main()` does the file
+ * IO and writes nothing until everything has been validated.
  *
  * Usage:
- *   npx tsx scripts/ingest-observations.ts <report.json> <report-url>
+ *   npx tsx scripts/ingest-observations.ts <report.json> <report-url> \
+ *     [--promote <client-id>:<feature-id>]...
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import YAML from 'yaml';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
@@ -24,9 +28,12 @@ import {
   validateClientObservations,
   type ClientObservations,
   type Evidence,
+  type ObservedRevision,
   type StagedObservation,
+  type Staging,
 } from '../lib/observations';
-import type { ClientRecord } from '../lib/validate';
+import { describeReview, editClientFile, promoteObservations } from '../lib/promote-observations';
+import { validateClient, type ClientRecord } from '../lib/validate';
 
 // ---------------------------------------------------------------------------
 // Report types (the parts of schema/observation-report.v1.json that are read)
@@ -52,6 +59,7 @@ export type ObservationReport = {
   report_version: 1;
   generated_at: string;
   shapes: ObservationShape[];
+  clients: { clientInfo_name: string; reporters: number; shape_ids: string[] }[];
 };
 
 export type UnmatchedShape = {
@@ -60,9 +68,7 @@ export type UnmatchedShape = {
   reason: 'no client has this name' | 'the name is withheld' | 'the client sent no name';
 };
 
-export type StageResult = {
-  /** Staging files, keyed by client id. */
-  staged: Record<string, ClientObservations>;
+export type StageResult = Staging & {
   /** Shapes that lead to no staging entry because no client matched. */
   unmatched: UnmatchedShape[];
 };
@@ -174,6 +180,8 @@ export function stageObservations(
 ): StageResult {
   const findClient = createClientFinder(clients);
   const byClient = new Map<string, StagedObservation[]>();
+  const revisions = new Map<string, ObservedRevision[]>();
+  const namesOf = new Map<string, Set<string>>();
   const unmatched: UnmatchedShape[] = [];
 
   for (const shape of report.shapes) {
@@ -195,6 +203,12 @@ export function stageObservations(
 
     const entries = byClient.get(client.id) ?? [];
     byClient.set(client.id, entries);
+    namesOf.set(client.id, (namesOf.get(client.id) ?? new Set()).add(clientInfo_name));
+    if (!proxied) {
+      const { protocol_revision, reporters, requests } = shape;
+      const seen = revisions.get(client.id) ?? [];
+      revisions.set(client.id, [...seen, { protocol_revision, reporters, requests }]);
+    }
     for (const { feature_id, evidence, seenIn, aboutConnection } of MAPPING) {
       if (!seenIn(shape) || (proxied && aboutConnection)) continue;
       const counts = evidence.kind === 'called_method' ? shape.methods[evidence.name] : shape;
@@ -227,7 +241,16 @@ export function stageObservations(
     );
     staged[id] = { client_id: id, report_url: reportUrl, observations };
   }
-  return { staged, unmatched };
+
+  // The report counts reporters per name, and cannot say whether two names
+  // share one, so this is known only for a client that used a single name.
+  const reportersOf = new Map(report.clients.map((c) => [c.clientInfo_name, c.reporters]));
+  const oneReporter = new Set(
+    [...namesOf]
+      .filter(([, names]) => names.size === 1 && reportersOf.get([...names][0]) === 1)
+      .map(([id]) => id),
+  );
+  return { staged, revisions: Object.fromEntries(revisions), oneReporter, unmatched };
 }
 
 // ---------------------------------------------------------------------------
@@ -277,22 +300,50 @@ const HEADER =
 const withoutReportUrl = (text: string) => text.replace(/^report_url: .*$/m, '');
 
 /** Throws, so that the command exits with an error, before it writes anything. */
-export function main([reportArg, reportUrl]: string[]): void {
-  if (!reportArg || !reportUrl) {
-    throw new Error('Usage: tsx scripts/ingest-observations.ts <path/to/report.json> <report-url>');
+export function main(args: string[]): void {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { promote: { type: 'string', multiple: true, default: [] } },
+  });
+  const [reportArg, reportUrl] = positionals;
+  if (!reportArg || !reportUrl || positionals.length > 2) {
+    throw new Error(
+      'Usage: tsx scripts/ingest-observations.ts <path/to/report.json> <report-url> ' +
+        '[--promote <client-id>:<feature-id>]...',
+    );
   }
   const report = validateObservationReport(JSON.parse(fs.readFileSync(reportArg, 'utf8')));
   checkReportUrl(reportUrl, report);
 
   const taxonomy = loadFeatures();
-  const clients = loadClients(path.join(process.cwd(), 'data/clients'), taxonomy);
-  const { staged, unmatched } = stageObservations(report, clients, reportUrl, taxonomy);
+  const clientsDir = path.join(process.cwd(), 'data/clients');
+  const clients = loadClients(clientsDir, taxonomy);
+  const staging = stageObservations(report, clients, reportUrl, taxonomy);
+  const { staged, unmatched } = staging;
+  const { changes, reviews } = promoteObservations(
+    clients,
+    staging,
+    values.promote,
+    taxonomy.spec_version,
+  );
 
   const files = new Map<string, string>();
   for (const [id, observations] of Object.entries(staged)) {
     validateClientObservations(observations, taxonomy);
     // lineWidth 0 keeps the report URL on one line.
     files.set(`${id}.yaml`, HEADER + YAML.stringify(observations, { lineWidth: 0 }));
+  }
+
+  const clientFiles = new Map<string, string>();
+  for (const name of fs.readdirSync(clientsDir).filter((f) => /\.ya?ml$/.test(f))) {
+    const file = path.join(clientsDir, name);
+    const text = fs.readFileSync(file, 'utf8');
+    const change = changes[(YAML.parse(text) as ClientRecord).id];
+    if (!change) continue;
+    const edited = editClientFile(text, change);
+    validateClient(YAML.parse(edited), taxonomy);
+    clientFiles.set(file, edited);
   }
 
   // A name is free text from outside. JSON.stringify keeps it on one line, so
@@ -302,6 +353,9 @@ export function main([reportArg, reportUrl]: string[]): void {
       `[ingest-observations] shape ${shape_id} (${JSON.stringify(clientInfo_name)}) skipped: ${reason}.`,
     );
   }
+  for (const review of reviews) console.warn(describeReview(review));
+
+  for (const [file, text] of clientFiles) fs.writeFileSync(file, text, 'utf8');
 
   const dir = path.join(process.cwd(), 'data/observations');
   fs.mkdirSync(dir, { recursive: true });
@@ -324,8 +378,10 @@ export function main([reportArg, reportUrl]: string[]): void {
   for (const name of removed) fs.rmSync(path.join(dir, name));
 
   console.log(
-    `[ingest-observations] done: ${written} file(s) written, ${files.size - written} unchanged, ` +
-      `${removed.length} removed, ${unmatched.length} shape(s) unmatched.`,
+    `[ingest-observations] done: ${written} staging file(s) written, ` +
+      `${files.size - written} unchanged, ${removed.length} removed; ` +
+      `${clientFiles.size} client file(s) updated; ` +
+      `${reviews.length} review(s) needed, ${unmatched.length} shape(s) unmatched.`,
   );
 }
 
