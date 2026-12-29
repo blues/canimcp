@@ -116,7 +116,7 @@ decides what to write to `data/clients/`.
 | Existing cell                                         | Two reporters in one shape, or approved | Neither        |
 | ----------------------------------------------------- | --------------------------------------- | -------------- |
 | None, or `unknown` that no person or test run set     | Written                                 | Flagged        |
-| `apify`, `yes`                                        | Replaced                                | Flagged        |
+| `apify`, `yes`                                        | Replaced                                | Left as it is  |
 | `observed`, `yes`                                     | Updated                                 | Left as it is  |
 | `manual`, `submission`, `conformance` or none, `yes`  | Left as it is                           | Left as it is  |
 | Anything else                                         | Flagged                                 | Flagged        |
@@ -133,7 +133,7 @@ roots.list:
   source: https://github.com/schalkneethling/canimcp-probe/blob/<commit>/reports/2026-12-21.json
   last_verified: 2026-12-16
   version_tested: 2.1.333
-  notes: "Declared capability: roots. 2 reporters, 6 requests."
+  notes: "Declared capability: roots. 2 reporters."
 ```
 
 - **`last_verified`** is the last day that the evidence was seen, not the date of
@@ -141,9 +141,10 @@ roots.list:
 - **`version_tested`** lists the versions in the shapes that passed. Cursor sends
   `1.0.0` in every release, so its version is left out. So is text that does not
   look like a version.
-- **`notes`** has the counts of the shape with the most reporters, and says if
-  other shapes passed too. Their counts are not added up, because two shapes can
-  share a reporter.
+- **`notes`** has the reporter count of the shape with the most reporters, and says
+  if other shapes passed too. Their counts are not added up, because two shapes
+  can share a reporter. The request counts are only in the staging file, so that
+  more requests alone do not change the cell.
 - **`source`** changes only when something else in the cell does.
 
 An observed cell is not replaced with older evidence, so ingesting an old report

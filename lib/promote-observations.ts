@@ -71,10 +71,8 @@ const strongest = <T extends Counts>(entries: T[]): T =>
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-function describeCounts({ reporters, requests }: Counts, otherShapes: number): string {
-  const counts = `${plural(reporters, 'reporter')}, ${plural(requests, 'request')}`;
-  return otherShapes === 0 ? counts : `${counts}; also in ${plural(otherShapes, 'other shape')}`;
-}
+const alsoIn = (otherShapes: number) =>
+  otherShapes === 0 ? '' : `; also in ${plural(otherShapes, 'other shape')}`;
 
 function buildCell(
   clientId: string,
@@ -101,9 +99,10 @@ function buildCell(
         .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
         .join(', '),
     }),
+    // No request count: it would rewrite the cell each time the client is used.
     notes:
       `${EVIDENCE_LABEL[best.evidence.kind]}: ${best.evidence.name}. ` +
-      `${describeCounts(best, entries.length - 1)}.` +
+      `${plural(best.reporters, 'reporter')}${alsoIn(entries.length - 1)}.` +
       (approved ? ' Approved by a maintainer.' : ''),
   };
 }
@@ -172,7 +171,7 @@ export function promoteObservations(
       }
 
       if (corroborated.length === 0 && !isApproved) {
-        if (provenance === 'observed') continue; // promoted before
+        if (status === 'yes') continue; // agrees already
         review(feature_id, 'yes', entries, described, needsApproval);
         continue;
       }
@@ -234,10 +233,11 @@ export function promoteObservations(
 
 /** The line a review prints. The workflow that opens the pull request looks for its prefix. */
 export function describeReview(review: Review): string {
-  const { client_id, target, observed, existing, reason, otherShapes } = review;
+  const { client_id, target, observed, existing, reason } = review;
+  const counts = `${plural(review.reporters, 'reporter')}, ${plural(review.requests, 'request')}`;
   return (
     `[review needed] ${client_id} / ${target}: observed ${observed} ` +
-    `(${describeCounts(review, otherShapes)}), existing ${existing}. ${reason}`
+    `(${counts}${alsoIn(review.otherShapes)}), existing ${existing}. ${reason}`
   );
 }
 
@@ -252,6 +252,14 @@ export function editClientFile(text: string, { cells, protocolVersion }: ClientC
   for (const [feature_id, cell] of Object.entries(cells)) {
     doc.setIn(['support', feature_id], doc.createNode(cell));
   }
-  if (protocolVersion) doc.setIn([PROTOCOL_VERSION], protocolVersion);
+  if (protocolVersion && doc.has(PROTOCOL_VERSION)) {
+    doc.set(PROTOCOL_VERSION, protocolVersion);
+  } else if (protocolVersion && YAML.isMap(doc.contents)) {
+    // `set` would put a new field at the end, after `support`.
+    const { items } = doc.contents;
+    const after = doc.has('clientInfo_name') ? 'clientInfo_name' : 'url';
+    const index = items.findIndex(({ key }) => YAML.isScalar(key) && key.value === after);
+    items.splice(index + 1, 0, doc.createPair(PROTOCOL_VERSION, protocolVersion));
+  }
   return doc.toString({ lineWidth });
 }

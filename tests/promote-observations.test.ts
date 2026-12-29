@@ -79,10 +79,10 @@ describe('the corroboration gate', () => {
     expect(cells).toEqual({
       'transport.streamable_http': {
         ...common,
-        notes: 'Request format: HTTP POST. 3 reporters, 9 requests.',
+        notes: 'Request format: HTTP POST. 3 reporters.',
       },
-      'tools.call': { ...common, notes: 'Called method: tools/call. 2 reporters, 5 requests.' },
-      'roots.list': { ...common, notes: 'Declared capability: roots. 3 reporters, 9 requests.' },
+      'tools.call': { ...common, notes: 'Called method: tools/call. 2 reporters.' },
+      'roots.list': { ...common, notes: 'Declared capability: roots. 3 reporters.' },
     });
     expect(lines).toEqual([]);
   });
@@ -139,8 +139,10 @@ describe('the corroboration gate', () => {
   });
 
   it('counts the shape with more requests when two have as many reporters', () => {
-    const { cells } = promote(reportOf(count(2, 3), count(2, 8)));
-    expect(cells['transport.streamable_http'].notes).toContain('2 reporters, 8 requests');
+    const { lines } = promote(reportOf(count(1, 3), count(1, 8)));
+    expect(linesAbout(lines, 'transport.streamable_http')).toEqual([
+      expect.stringContaining('1 reporter, 8 requests'),
+    ]);
   });
 
   it('promotes eight cells for one client without holding any back', () => {
@@ -168,7 +170,7 @@ describe('the corroboration gate', () => {
     );
     expect(cells['transport.streamable_http']).toMatchObject({
       version_tested: '1.9.0, 1.10.0',
-      notes: 'Request format: HTTP POST. 3 reporters, 3 requests; also in 3 other shapes.',
+      notes: 'Request format: HTTP POST. 3 reporters; also in 3 other shapes.',
     });
     expect(cells['transport.streamable_http'].last_verified).toBe('2026-12-12');
   });
@@ -198,7 +200,7 @@ describe('a maintainer approval', () => {
     const { cells, lines } = promote(report, acme(), ['acme:tools.call']);
     expect(Object.keys(cells)).toEqual(['tools.call']);
     expect(cells['tools.call'].notes).toBe(
-      'Called method: tools/call. 0 reporters, 3 requests. Approved by a maintainer.',
+      'Called method: tools/call. 0 reporters. Approved by a maintainer.',
     );
     expect(linesAbout(lines, 'tools.call')).toEqual([]);
     expect(linesAbout(lines, 'roots.list')).toHaveLength(1);
@@ -292,14 +294,17 @@ describe('the merge policy', () => {
     expect(linesAbout(approved.lines, 'roots.list')).toHaveLength(1);
   });
 
-  it('does not ask again about a cell that is already observed', () => {
-    const { cells, lines } = promote(
-      reportOf({ capabilities: { roots: {} } }),
-      withRoots({ status: 'yes', provenance: 'observed' }),
-    );
-    expect(cells).toEqual({});
-    expect(linesAbout(lines, 'roots.list')).toEqual([]);
-  });
+  it.each(['apify', 'observed'] as const)(
+    'does not ask for a review of a %s cell that already says yes',
+    (provenance) => {
+      const { cells, lines } = promote(
+        reportOf({ capabilities: { roots: {} } }),
+        withRoots({ status: 'yes', provenance }),
+      );
+      expect(cells).toEqual({});
+      expect(linesAbout(lines, 'roots.list')).toEqual([]);
+    },
+  );
 
   it('flags a disagreement even before two reporters agree', () => {
     const { lines } = promote(
@@ -313,6 +318,8 @@ describe('the merge policy', () => {
     const { cells } = promote(report);
     const before = { ...cells['roots.list'], source: 'https://earlier.example' };
     expect(promote(report, withRoots(before)).cells).not.toHaveProperty(['roots.list']);
+    const busier = promote(reportOf({ capabilities: { roots: {} }, ...count(2, 9) }), withRoots(before));
+    expect(busier.cells).not.toHaveProperty(['roots.list']);
     const older = { ...before, last_verified: '2026-01-01' };
     expect(promote(report, withRoots(older)).cells['roots.list'].source).toBe(URL);
   });
@@ -450,6 +457,24 @@ describe('editClientFile', () => {
     const before = fs.readFileSync('data/clients/mcp-inspector.yaml', 'utf8');
     const after = editClientFile(before, { cells: { 'tools.call': cell } });
     expect(YAML.parse(after)).toEqual({ ...YAML.parse(before), support: { 'tools.call': cell } });
+  });
+
+  it('puts a new protocolVersion after clientInfo_name', () => {
+    const before = fs.readFileSync('data/clients/mcp-inspector.yaml', 'utf8');
+    const change = { cells: { 'tools.call': cell }, protocolVersion: '2025-11-25' };
+    const name = 'clientInfo_name: mcp-inspector\n';
+    expect(editClientFile(before, change)).toContain(
+      `${name}protocolVersion: 2025-11-25\naliases:\n`,
+    );
+    // Without a clientInfo_name, it goes after the identity fields that every record has.
+    expect(Object.keys(YAML.parse(editClientFile(before.replace(name, ''), change)))).toEqual([
+      'id',
+      'title',
+      'url',
+      'protocolVersion',
+      'aliases',
+      'support',
+    ]);
   });
 
   it('leaves every client file as it is when there is nothing to change', () => {
