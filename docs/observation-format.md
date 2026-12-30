@@ -114,6 +114,12 @@ with the earlier `report_url`, which still resolves to a report that holds them.
 The build validates every file here too. It fails if a file's client is not in
 `data/clients/`, so delete the file along with the client.
 
+It also fails if a file names a feature id that is not in `data/features.yaml`.
+After you rename or remove a feature id, update or remove its row in `MAPPING`
+in [`scripts/ingest-observations.ts`](../scripts/ingest-observations.ts), if it
+has one. Otherwise the ingester fails too. Then delete the file or ingest a
+report again.
+
 ## 5. Promotion
 
 After staging, [`lib/promote-observations.ts`](../lib/promote-observations.ts)
