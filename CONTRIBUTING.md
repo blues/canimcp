@@ -96,7 +96,8 @@ that report can write:
   date as a revision.
 
 Until it is promoted, an observation waits in `data/observations/`, which a
-script writes and nobody edits by hand. See
+script writes and nobody edits by hand. If the cell is `unknown`, the site marks
+it as observed, not corroborated, and shows the evidence. See
 [`docs/observation-format.md`](docs/observation-format.md).
 
 ### The sourcing requirement

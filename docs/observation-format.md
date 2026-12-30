@@ -9,7 +9,11 @@ It is implemented by
 [`scripts/ingest-observations.ts`](../scripts/ingest-observations.ts). The rules
 were agreed in [#32](https://github.com/blues/canimcp/issues/32).
 
-The site does not show staged observations yet, only promoted ones.
+The site shows both. A promoted observation is a `yes` cell like any other. A
+staged one does not change the cell's status: while the cell is `unknown`, the
+site gives it a dashed outline and lists the evidence under "Observed, not
+corroborated". `matrix.json` holds the staged entries in `observed`, by client
+and feature.
 
 ## 1. Input
 
@@ -106,6 +110,9 @@ A report replaces the whole tree, so always ingest the newest one: the ingester
 does not compare dates. A client that the report no longer mentions loses its
 file. If a client's observations did not change, its file is left as it is,
 with the earlier `report_url`, which still resolves to a report that holds them.
+
+The build validates every file here too. It fails if a file's client is not in
+`data/clients/`, so delete the file along with the client.
 
 ## 5. Promotion
 

@@ -9,6 +9,7 @@
  * Fully static / server-rendered — no client-side JS island needed.
  */
 import Base from '../../layouts/Base.astro';
+import ObservedEvidence from '../../components/ObservedEvidence.tsx';
 import { loadMatrix } from '../../lib/loadMatrix';
 import {
   flattenFeatures,
@@ -16,11 +17,18 @@ import {
   statusLabel,
   statusSymbol,
 } from '../../lib/matrix';
+import {
+  OBSERVED_LABEL,
+  OBSERVED_MARKER_CLASS,
+  OBSERVED_TITLE,
+  uncorroborated,
+} from '../../lib/observed';
 import { PROVENANCE_FEATURE_PAGE_LABEL } from '../../lib/provenance';
 import type {
   Category,
   ClientMeta,
   Feature,
+  ObservedMap,
   Status,
   SupportCell,
 } from '../../lib/matrix';
@@ -40,6 +48,7 @@ export async function getStaticPaths() {
         categorySpecUrl: category?.spec_url ?? null,
         clients: bundle.clients,
         matrix: bundle.matrix,
+        observed: bundle.observed,
         specVersion: bundle.spec_version,
       },
     };
@@ -52,10 +61,11 @@ interface Props {
   categorySpecUrl: string | null;
   clients: ClientMeta[];
   matrix: Record<string, Record<string, SupportCell>>;
+  observed: ObservedMap;
   specVersion: string;
 }
 
-const { feature, categoryTitle, categorySpecUrl, clients, matrix, specVersion } =
+const { feature, categoryTitle, categorySpecUrl, clients, matrix, observed, specVersion } =
   Astro.props as Props;
 
 // Prefer a feature-specific spec URL; fall back to the category's spec page.
@@ -66,7 +76,7 @@ const UNKNOWN_CELL: SupportCell = { status: 'unknown' };
 /** Rows: one per client, in the bundle's pre-sorted order (usage_rank, title). */
 const rows = clients.map((client) => {
   const cell: SupportCell = matrix[client.id]?.[feature.id] ?? UNKNOWN_CELL;
-  return { client, cell };
+  return { client, cell, evidence: uncorroborated(observed, client.id, feature.id, cell) };
 });
 
 const pageTitle = `${feature.title} — MCP client support · canimcp`;
@@ -147,9 +157,9 @@ const pageDescription = `Which MCP clients support "${feature.title}"? A per-cli
         </thead>
         <tbody>
           {
-            rows.map(({ client, cell }) => {
+            rows.map(({ client, cell, evidence }) => {
               const status: Status = cell.status;
-              const aria = `${client.title}: ${statusLabel(status)}`;
+              const aria = `${client.title}: ${statusLabel(status)}${evidence ? `, ${OBSERVED_LABEL}` : ''}`;
               return (
                 <tr class="border-b border-gray-200 last:border-b-0 even:bg-gray-50/50 dark:border-gray-800 dark:even:bg-gray-900/40">
                   <th
@@ -170,7 +180,7 @@ const pageDescription = `Which MCP clients support "${feature.title}"? A per-cli
                   </th>
                   <td class="px-3 py-3 align-top">
                     <span
-                      class={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColorClass(status)}`}
+                      class={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColorClass(status)}${evidence ? ` ${OBSERVED_MARKER_CLASS}` : ''}`}
                     >
                       <span role="img" aria-label={aria} title={aria}>
                         {statusSymbol(status)}
@@ -212,7 +222,16 @@ const pageDescription = `Which MCP clients support "${feature.title}"? A per-cli
                         Source ↗
                       </a>
                     )}
-                    {!cell.notes &&
+                    {evidence && (
+                      <>
+                        <p class="mb-1 text-sm font-medium text-gray-900 dark:text-gray-100">
+                          {OBSERVED_TITLE}
+                        </p>
+                        <ObservedEvidence evidence={evidence} />
+                      </>
+                    )}
+                    {!evidence &&
+                      !cell.notes &&
                       !cell.version_tested &&
                       !cell.last_verified &&
                       !cell.provenance &&

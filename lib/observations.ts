@@ -43,6 +43,9 @@ export type ClientObservations = {
   observations: StagedObservation[];
 };
 
+/** What the site shows for one cell: the entries for its feature and the report they come from. */
+export type ObservedEvidence = Pick<ClientObservations, 'report_url' | 'observations'>;
+
 /** A protocol revision that one shape declared over the client's own connection. */
 export type ObservedRevision = { protocol_revision: string; reporters: number; requests: number };
 

@@ -10,6 +10,7 @@
  * islands / browser code. Import only types + pure helpers from here.
  */
 
+import type { ObservedEvidence } from '../../lib/observations';
 import type { Provenance } from './provenance';
 
 /** The four support states adopted from registry#718. */
@@ -17,6 +18,9 @@ export type Status = 'yes' | 'partial' | 'no' | 'unknown';
 
 /** How a given support cell's data was sourced; see provenance.ts. */
 export type { Provenance };
+
+/** What the probe saw for a cell, before it is promoted; see observed.ts. */
+export type { ObservedEvidence };
 
 /** A single (client × feature) support cell. */
 export interface SupportCell {
@@ -60,6 +64,9 @@ export interface ClientMeta {
 /** The denormalized matrix: matrix[clientId][featureId] -> SupportCell. */
 export type Matrix = Record<string, Record<string, SupportCell>>;
 
+/** Staged evidence: observed[clientId][featureId]. Most cells have none. */
+export type ObservedMap = Record<string, Record<string, ObservedEvidence>>;
+
 /** The full compiled bundle emitted by `scripts/build-data.ts`. */
 export interface MatrixBundle {
   spec_version: string;
@@ -70,6 +77,8 @@ export interface MatrixBundle {
   clients: ClientMeta[];
   /** Every (client × feature) cell, `unknown` where unspecified. */
   matrix: Matrix;
+  /** What the probe saw and nobody has confirmed yet. It changes no status. */
+  observed: ObservedMap;
 }
 
 /** Flatten categories into a single ordered list of features. */

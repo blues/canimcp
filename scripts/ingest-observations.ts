@@ -32,6 +32,7 @@ import {
   type StagedObservation,
   type Staging,
 } from '../lib/observations';
+import { MCP_REMOTE_SUFFIX } from '../lib/observed-text';
 import { describeReview, editClientFile, promoteObservations } from '../lib/promote-observations';
 import { validateClient, type ClientRecord } from '../lib/validate';
 
@@ -164,9 +165,6 @@ export const MAPPING: readonly MappingRow[] = [
 // ---------------------------------------------------------------------------
 // Pure core
 // ---------------------------------------------------------------------------
-
-/** What mcp-remote adds to the name of the client it connects for. */
-const MCP_REMOTE_SUFFIX = / \(via mcp-remote \d{1,4}\.\d{1,4}\.\d{1,4}(?:-\d{1,4})?\)$/;
 
 /** mcp-remote's connectivity check, which is not a client. */
 const MCP_REMOTE_CHECK = 'mcp-remote-fallback-test';

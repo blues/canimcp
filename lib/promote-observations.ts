@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from 'node:util';
 import YAML from 'yaml';
 import { loadFeatures } from './features';
 import type { Evidence, Staging, StagedObservation } from './observations';
+import { PLAIN_VERSION } from './observed-text';
 import type { ClientRecord, SupportCell } from './validate';
 
 /** What to write to one client's record. */
@@ -45,9 +46,6 @@ const PROTOCOL_VERSION = 'protocolVersion';
  * about which release was seen, so they are not written to `version_tested`.
  */
 const FIXED_VERSIONS: ReadonlyMap<string, string> = new Map([['cursor-vscode', '1.0.0']]);
-
-/** The form a real version has. The probe reports any text that two reporters sent. */
-const PLAIN_VERSION = /^[A-Za-z0-9.+_-]{1,64}$/;
 
 const HUMAN_OR_TESTED: ReadonlySet<SupportCell['provenance']> = new Set([
   'manual',
