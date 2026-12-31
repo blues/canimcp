@@ -26,10 +26,12 @@ import type {
   Feature,
   Matrix,
   MatrixBundle,
+  ObservedMap,
   Status,
   SupportCell,
 } from '../lib/matrix';
 import { clientCoverage, flattenFeatures, statusColorClass, statusLabel, statusSymbol } from '../lib/matrix';
+import { OBSERVED_LABEL, OBSERVED_MARKER_CLASS, OBSERVED_TITLE, uncorroborated } from '../lib/observed';
 import Filters, { EMPTY_FILTERS, type FilterState } from './Filters';
 import CellDetail from './CellDetail';
 
@@ -46,6 +48,8 @@ export interface MatrixTableProps {
   clients: ClientMeta[];
   /** Denormalized support matrix. */
   matrix: Matrix;
+  /** Staged evidence, which marks `unknown` cells. */
+  observed: ObservedMap;
   /**
    * Optional cell-click handler. Fires in addition to opening the built-in
    * CellDetail popover; defaults to a no-op.
@@ -92,7 +96,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
 }
 
 export default function MatrixTable(props: MatrixTableProps) {
-  const { categories, clients, matrix, onCellClick } = props;
+  const { categories, clients, matrix, observed, onCellClick } = props;
 
   const [filters, setFilters] = useState<FilterState>({ ...EMPTY_FILTERS });
   const [selected, setSelected] = useState<SelectedCell | null>(null);
@@ -276,6 +280,7 @@ export default function MatrixTable(props: MatrixTableProps) {
                     category={category}
                     clients={visibleClients}
                     matrix={matrix}
+                    observed={observed}
                     query={filters.query}
                     onCellClick={handleCellClick}
                   />
@@ -302,6 +307,12 @@ export default function MatrixTable(props: MatrixTableProps) {
           client={selected.client}
           feature={selected.feature}
           cell={selected.cell}
+          evidence={uncorroborated(
+            observed,
+            selected.client.id,
+            selected.feature.id,
+            selected.cell,
+          )}
           onClose={() => setSelected(null)}
         />
       ) : null}
@@ -335,6 +346,10 @@ function InlineLegend() {
         </span>
         Cited source
       </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class={`h-4 w-4 rounded ${OBSERVED_MARKER_CLASS}`} aria-hidden="true" />
+        {OBSERVED_TITLE}
+      </span>
       <span class="ml-auto hidden items-center gap-1.5 sm:inline-flex">
         <span class="inline-block h-1 w-8 rounded-full bg-emerald-500" aria-hidden="true" />
         Coverage bar = % of spec supported
@@ -347,10 +362,11 @@ function CategoryRows(props: {
   category: Category;
   clients: ClientMeta[];
   matrix: Matrix;
+  observed: ObservedMap;
   query: string;
   onCellClick: (payload: CellClickPayload) => void;
 }) {
-  const { category, clients, matrix, query, onCellClick } = props;
+  const { category, clients, matrix, observed, query, onCellClick } = props;
   const colSpan = clients.length + 1;
 
   return (
@@ -383,7 +399,8 @@ function CategoryRows(props: {
           {clients.map((client) => {
             const cell = getCell(matrix, client.id, feature.id);
             const status: Status = cell.status;
-            const aria = `${client.title} — ${feature.title}: ${statusLabel(status)}. Click for details.`;
+            const evidence = uncorroborated(observed, client.id, feature.id, cell);
+            const aria = `${client.title} — ${feature.title}: ${statusLabel(status)}. Click for details${evidence ? `: ${OBSERVED_LABEL}` : '.'}`;
             const sourced = Boolean(cell.source);
             return (
               <td
@@ -405,6 +422,13 @@ function CategoryRows(props: {
                   <span class="text-sm font-bold leading-none" role="img" aria-hidden="true">
                     {statusSymbol(status)}
                   </span>
+                  {/* Dashed outline marks what the probe saw and nobody confirmed. */}
+                  {evidence ? (
+                    <span
+                      class={`pointer-events-none absolute inset-1 rounded ${OBSERVED_MARKER_CLASS}`}
+                      aria-hidden="true"
+                    />
+                  ) : null}
                   {/* Tiny dot marks cells backed by a real source. */}
                   {sourced ? (
                     <span

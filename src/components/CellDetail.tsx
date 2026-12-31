@@ -5,7 +5,8 @@
  *
  * Rendered by MatrixTable when a cell is clicked. Shows the support status
  * (label + symbol + color), notes, the source as a clickable link, the
- * last-verified date, the tested version, and a provenance badge.
+ * last-verified date, the tested version, and a provenance badge. For an
+ * `unknown` cell it also shows what the probe saw, if anything.
  *
  * Presented as a drawer: a bottom sheet on mobile, a right-side panel on
  * wider screens, over a dismissable backdrop. Accessible: role="dialog",
@@ -16,16 +17,21 @@ import { useEffect, useRef } from 'preact/hooks';
 import type {
   ClientMeta,
   Feature,
+  ObservedEvidence as Evidence,
   Provenance,
   SupportCell,
 } from '../lib/matrix';
 import { statusColorClass, statusLabel, statusSymbol } from '../lib/matrix';
+import { OBSERVED_TITLE } from '../lib/observed';
 import { PROVENANCE_BADGE_CLASS, PROVENANCE_SHORT_LABEL } from '../lib/provenance';
+import ObservedEvidence from './ObservedEvidence';
 
 export interface CellDetailProps {
   client: ClientMeta;
   feature: Feature;
   cell: SupportCell;
+  /** Undefined unless the cell is `unknown` and has staged evidence. Required, so no caller forgets it. */
+  evidence: Evidence | undefined;
   onClose: () => void;
 }
 
@@ -51,7 +57,7 @@ function Row({ label, children }: { label: string; children: preact.ComponentChi
 }
 
 export default function CellDetail(props: CellDetailProps) {
-  const { client, feature, cell, onClose } = props;
+  const { client, feature, cell, evidence, onClose } = props;
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = 'celldetail-title';
 
@@ -161,7 +167,14 @@ export default function CellDetail(props: CellDetailProps) {
               </Row>
             ) : null}
 
-            {!cell.notes &&
+            {evidence ? (
+              <Row label={OBSERVED_TITLE}>
+                <ObservedEvidence evidence={evidence} />
+              </Row>
+            ) : null}
+
+            {!evidence &&
+            !cell.notes &&
             !cell.source &&
             !cell.version_tested &&
             !cell.last_verified &&
