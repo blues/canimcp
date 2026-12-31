@@ -347,6 +347,40 @@ describe('the command', () => {
     expect(warn.mock.calls.flat().join(' ')).toContain('"x\\n::error::boo"');
   });
 
+  describe('given a report from another day', () => {
+    const reportOf = (day: string) => ({ ...golden(), generated_at: `${day}T04:41:00.000Z` });
+    const urlOf = (day: string) => URL.replace('2026-12-21', day);
+
+    it('refuses one that is older than the newest report ingested, and writes nothing', () => {
+      run(golden());
+      // Each file has the date of the report that last changed it.
+      const text = fs.readFileSync(staging('claude-code'), 'utf8');
+      fs.writeFileSync(staging('claude-code'), text.replace('2026-12-21.json', '2027-01-04.json'));
+      fs.writeFileSync(staging('zed'), text.replace('2026-12-21.json', '2026-12-27.json'));
+      const before = tree();
+      expect(() => run(reportOf('2026-12-28'), urlOf('2026-12-28'))).toThrow(
+        /2026-12-28 is older than .*2027-01-04/,
+      );
+      expect(tree()).toEqual(before);
+    });
+
+    it('accepts a newer one, and the same one again', () => {
+      run(golden());
+      const newer = reportOf('2027-01-04');
+      newer.shapes = newer.shapes.filter((s) => s.shape_id === '9d3114158e81c47c');
+      run(newer, urlOf('2027-01-04'));
+      expect(read('claude-code').report_url).toBe(urlOf('2027-01-04'));
+      expect(() => run(newer, urlOf('2027-01-04'))).not.toThrow();
+    });
+  });
+
+  it('refuses a report with no shapes, which would remove every staging file', () => {
+    run(golden());
+    const before = tree();
+    expect(() => run({ ...golden(), shapes: [], clients: [] })).toThrow(/no shapes/);
+    expect(tree()).toEqual(before);
+  });
+
   it.each([
     ['another report version', { ...golden(), report_version: 2 }, URL, /version 1/],
     ['an invalid report', { report_version: 1 }, URL, /schema/],

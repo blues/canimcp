@@ -186,7 +186,7 @@ name, id or alias of another client, or the slug of its name.
 
 ## How the matrix stays current
 
-canimcp is kept fresh by three mechanisms so it doesn't rot like a
+canimcp is kept fresh by four mechanisms so it doesn't rot like a
 hand-maintained table:
 
 1. **Community submissions (client improvements).** The
@@ -202,7 +202,13 @@ hand-maintained table:
    workflow has no schedule and requires a real report via the `report_path`
    input or a dispatch payload (see `docs/conformance-format.md`). It refuses
    the bundled sample, which is a test fixture.
-3. **Spec-drift watch (spec changes).** `.github/workflows/spec-drift.yml` runs
+3. **Observation ingestion (what clients send).** `.github/workflows/ingest-observations.yml`
+   runs weekly, takes the newest report merged in the canimcp probe's repository,
+   and opens a `data:observed` PR if the report changes anything. A maintainer can
+   also start it with the link to one report. It never merges a PR. See
+   [Observed cells](#observed-cells) and
+   [`docs/observation-format.md`](docs/observation-format.md#6-workflow).
+4. **Spec-drift watch (spec changes).** `.github/workflows/spec-drift.yml` runs
    weekly, compares `data/features.yaml`'s `spec_version` against the MCP repo's
    published `schema/<date>/` revisions, and opens a `spec-drift` tracking issue
    when the spec has moved on. A maintainer then updates the taxonomy and
