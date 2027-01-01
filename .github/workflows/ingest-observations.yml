@@ -1,0 +1,110 @@
+name: Observation ingestion
+
+# Ingest a report from the canimcp probe and open a pull request with what
+# changed. See docs/observation-format.md.
+#
+# Triggers:
+#   - schedule: takes the newest report that is merged in the probe's repository.
+#   - workflow_dispatch: a maintainer gives the URL of one report.
+#
+# This workflow opens a pull request and never merges one. Two reporter labels
+# can belong to one person, so a maintainer's review is the real gate.
+
+on:
+  schedule:
+    # Wednesdays 05:23 UTC. The probe builds its report on Mondays, and it counts
+    # only once it is merged there, so this leaves two days for that.
+    - cron: '23 5 * * 3'
+  workflow_dispatch:
+    inputs:
+      report_url:
+        description: 'Link to a merged report: https://github.com/schalkneethling/canimcp-probe/blob/<full commit hash>/reports/<YYYY-MM-DD>.json'
+        required: true
+        type: string
+
+permissions: {}
+
+# A second run waits, so that it sees the pull request that the first one opened.
+concurrency:
+  group: ingest-observations
+  cancel-in-progress: false
+
+jobs:
+  ingest-observations:
+    # A run started by hand from another branch would use code nobody reviewed.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # pushes the branch of the pull request
+      pull-requests: write # opens it and adds the label
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Checks the URL against the allowlist before it fetches anything. Sets no
+      # output when an earlier pull request already offered the scheduled report.
+      - name: Find the report
+        id: report
+        run: npx tsx scripts/find-observation-report.ts
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REPORT_URL: ${{ inputs.report_url }}
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Run observation ingester
+        if: steps.report.outputs.url != ''
+        run: npx tsx scripts/ingest-observations.ts "$REPORT_PATH" "$REPORT_URL"
+        env:
+          REPORT_PATH: ${{ steps.report.outputs.path }}
+          REPORT_URL: ${{ steps.report.outputs.url }}
+
+      - name: Validate + build the matrix
+        if: steps.report.outputs.url != ''
+        run: npx tsx scripts/build-data.ts
+
+      - name: Check for changes
+        id: changes
+        if: steps.report.outputs.url != ''
+        run: |
+          if [ -n "$(git status --porcelain -- data/clients data/observations)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing changed: the data already holds what this report says. No pull request opened."
+          fi
+
+      - name: Open pull request
+        if: steps.changes.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6.1.0
+        with:
+          branch: ingest/observations-${{ github.run_id }}
+          base: main
+          add-paths: |
+            data/clients
+            data/observations
+          commit-message: 'data(observed): ingest probe report (run ${{ github.run_id }})'
+          title: 'data(observed): ingest probe report (run ${{ github.run_id }})'
+          body: |
+            Automated PR from the observation ingestion workflow.
+
+            - Report: ${{ steps.report.outputs.url }}
+            - Provenance: `observed`
+            - Trigger: `${{ github.event_name }}`
+
+            **Your review is the gate.** The ingester promotes a cell in `data/clients/` when two reporter labels sent the same shape, but one person can make two labels. Files in `data/observations/` are evidence only and change no status.
+
+            If the [run log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) has `[review needed]` lines, those promotions, conflicts with existing cells included, were **not applied**. See `docs/observation-format.md` for how to approve one.
+
+            GitHub may hold the checks of this pull request until you approve them to run, because a workflow opened it.
+          labels: data:observed
+          delete-branch: true

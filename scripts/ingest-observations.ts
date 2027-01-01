@@ -34,6 +34,7 @@ import {
 } from '../lib/observations';
 import { MCP_REMOTE_SUFFIX } from '../lib/observed-text';
 import { describeReview, editClientFile, promoteObservations } from '../lib/promote-observations';
+import { describeReportUrl, parseReportUrl, type ReportUrl } from '../lib/report-url';
 import { validateClient, type ClientRecord } from '../lib/validate';
 
 // ---------------------------------------------------------------------------
@@ -280,14 +281,27 @@ export function validateObservationReport(data: unknown): ObservationReport {
  * A promoted cell takes its `source` from this URL, so it has to keep
  * resolving to the same file: pinned to a commit, and the report of that day.
  */
-function checkReportUrl(url: string, report: ObservationReport): void {
+function checkReportUrl(url: string, report: ObservationReport): ReportUrl {
   const day = report.generated_at.slice(0, 10);
-  const pinned = /^https:\/\/github\.com\/schalkneethling\/canimcp-probe\/blob\/[0-9a-f]{40}\/reports\/([\d-]+)\.json$/;
-  if (pinned.exec(url)?.[1] !== day) {
-    throw new Error(
-      `The report URL must be https://github.com/schalkneethling/canimcp-probe/blob/` +
-        `<full commit hash>/reports/${day}.json, but is ${JSON.stringify(url)}.`,
-    );
+  const parsed = parseReportUrl(url);
+  if (parsed?.day !== day) {
+    throw new Error(`The report URL must be ${describeReportUrl(day)}, but is ${JSON.stringify(url)}.`);
+  }
+  return parsed;
+}
+
+/**
+ * An older report would bring back evidence that a newer one replaced, so the
+ * newest report that any staging file names is the oldest one accepted.
+ */
+function checkNotOlder({ day }: ReportUrl, dir: string, existing: string[]): void {
+  const days = existing.map((name) => {
+    const { report_url } = YAML.parse(fs.readFileSync(path.join(dir, name), 'utf8')) as ClientObservations;
+    return parseReportUrl(report_url)?.day ?? '';
+  });
+  const newest = days.sort().at(-1) ?? '';
+  if (day < newest) {
+    throw new Error(`The report of ${day} is older than the one already ingested, of ${newest}.`);
   }
 }
 
@@ -312,7 +326,15 @@ export function main(args: string[]): void {
     );
   }
   const report = validateObservationReport(JSON.parse(fs.readFileSync(reportArg, 'utf8')));
-  checkReportUrl(reportUrl, report);
+  const parsedUrl = checkReportUrl(reportUrl, report);
+  if (report.shapes.length === 0) {
+    throw new Error('The report has no shapes. Ingesting it would remove every staging file.');
+  }
+  const dir = path.join(process.cwd(), 'data/observations');
+  const existing = fs.existsSync(dir)
+    ? fs.readdirSync(dir).filter((f) => f.endsWith('.yaml'))
+    : [];
+  checkNotOlder(parsedUrl, dir, existing);
 
   const taxonomy = loadFeatures();
   const clientsDir = path.join(process.cwd(), 'data/clients');
@@ -355,9 +377,7 @@ export function main(args: string[]): void {
 
   for (const [file, text] of clientFiles) fs.writeFileSync(file, text, 'utf8');
 
-  const dir = path.join(process.cwd(), 'data/observations');
   fs.mkdirSync(dir, { recursive: true });
-  const existing = fs.readdirSync(dir).filter((f) => f.endsWith('.yaml'));
   let written = 0;
   for (const [name, text] of files) {
     const file = path.join(dir, name);

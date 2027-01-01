@@ -511,6 +511,8 @@ describe('the command', () => {
     for (const name of ['data', 'schema']) {
       fs.cpSync(path.join(root, name), path.join(dir, name), { recursive: true });
     }
+    // The tests must not depend on which report was ingested last.
+    fs.rmSync(path.join(dir, 'data/observations'), { recursive: true, force: true });
     process.chdir(dir);
     warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'log').mockImplementation(() => {});

@@ -106,9 +106,10 @@ For a `called_method`, `reporters` and `requests` count that method. For the
 other kinds they count the whole shape. `reporters` is the number that the
 two-reporter rule reads. `first_seen` and `last_seen` are always the shape's.
 
-A report replaces the whole tree, so always ingest the newest one: the ingester
-does not compare dates. A client that the report no longer mentions loses its
-file. If a client's observations did not change, its file is left as it is,
+A report replaces the whole tree, so the ingester refuses one with no shapes,
+and one older than the newest report that a staging file names. A report that only
+removed files left no date behind, so check the date when you ingest an old report
+by hand. A client that the report no longer mentions loses its file. If a client's observations did not change, its file is left as it is,
 with the earlier `report_url`, which still resolves to a report that holds them.
 
 The build validates every file here too. It fails if a file's client is not in
@@ -171,7 +172,43 @@ approval, because the probe accepts any date. What a client sent through
 The rest of the client file, comments included, stays as it was. A comment inside
 a cell that is replaced is lost.
 
-## 6. Running the ingester
+## 6. Workflow
+
+[`.github/workflows/ingest-observations.yml`](../.github/workflows/ingest-observations.yml)
+ingests a report, runs the build, and opens a pull request labeled
+**`data:observed`** on the branch `ingest/observations-<run id>`. It never merges
+one. A person can make two reporter labels, so a maintainer's review is the real
+gate. There are two ways to start it:
+
+- **Every Wednesday** it takes the newest report on the probe's `main` branch.
+- **By hand**, from the Actions tab or with the command below, it takes the
+  report whose permalink a maintainer gives. This needs write access to the
+  repository.
+
+```bash
+gh workflow run ingest-observations.yml \
+  -f report_url=https://github.com/schalkneethling/canimcp-probe/blob/<commit>/reports/2026-12-28.json
+```
+
+[`scripts/find-observation-report.ts`](../scripts/find-observation-report.ts)
+checks the permalink before it fetches anything: it has to be a dated report in
+the probe's repository, pinned to a full commit hash. The commit also has to be on
+the probe's `main` branch, because GitHub serves the commits of forks and unmerged
+branches under the same address.
+
+No pull request opens when the report changes no file. A scheduled run also stops
+if one of the 100 newest pull requests has the label and names the same report, so
+a report whose pull request you closed is not offered again. Start the workflow by
+hand to ingest it anyway.
+
+A `[review needed]` line is in the run's log, which the pull request links to. The
+workflow has no input for an approval, so use `--promote` as in the next section.
+
+The run fails, and opens no pull request, if the report has evidence for a feature
+id that `MAPPING` still names but `data/features.yaml` no longer has. Section 4 says
+what to update.
+
+## 7. Running the ingester by hand
 
 ```bash
 npx tsx scripts/ingest-observations.ts path/to/2026-12-21.json \

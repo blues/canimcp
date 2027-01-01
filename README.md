@@ -51,13 +51,14 @@ is the rich presentation layer:
 - **Build:** [`scripts/build-data.ts`](scripts/build-data.ts) compiles
   everything into a single denormalized bundle (`public/data/matrix.json`) with
   every (client × feature) cell explicitly filled.
-- **Two ingestion paths** open validated auto-PRs:
+- **Three ingestion paths** open validated auto-PRs:
   - **Conformance ingester** (SEP-1627) — see [`docs/conformance-format.md`](docs/conformance-format.md).
   - **Community submission bot** — file a
     [support report](../../issues/new?template=client-support-report.yml) and a
     bot opens a validated PR.
-- **Observations** from the probe are staged in `data/observations/`. One reaches
-  a client file when two reporters agree or a maintainer approves it — see [`docs/observation-format.md`](docs/observation-format.md).
+  - **Observation ingester** — weekly, from the canimcp probe's reports. They are
+    staged in `data/observations/`. One reaches a client file when two reporters
+    agree or a maintainer approves it — see [`docs/observation-format.md`](docs/observation-format.md).
 
 ## Data provenance & licensing
 
